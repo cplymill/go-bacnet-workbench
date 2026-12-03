@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cplymill/go-bacnet/apdu"
 	"github.com/cplymill/go-bacnet/datalink/bip"
 	"github.com/cplymill/go-bacnet/device"
 	"github.com/cplymill/go-bacnet/encoding"
@@ -99,7 +100,15 @@ func TestPropertyEditorDeviceIdentityAndLabelsLoopback(t *testing.T) {
 		},
 	}
 	handler := device.ApplicationServerHandler{IAm: service.IAm{DeviceIdentifier: initial, MaxAPDU: 1476, Segmentation: service.SegmentationBoth, VendorID: 999}, Properties: properties}
-	server, err := device.ListenNormalIPNode(device.IPNodeConfig{Port: bip.PortConfig{Local: netip.MustParseAddrPort("127.0.0.1:0"), Broadcast: netip.MustParseAddrPort("127.0.0.1:47808")}, Application: transaction.ApplicationConfig{Server: handler}})
+	serverHandler := transaction.RequestHandlerFunc(func(ctx context.Context, request transaction.Request) ([]byte, error) {
+		if confirmed, ok := request.Message().ConfirmedRequest(); ok && confirmed.ServiceChoice == apdu.ConfirmedReadPropertyMultiple {
+			return service.AppendProtocolError(nil, confirmed.InvokeID, confirmed.ServiceChoice, service.ProtocolError{
+				Class: service.ErrorClassProperty, Code: service.ErrorCodeUnknownProperty,
+			})
+		}
+		return handler.HandleBACnetRequest(ctx, request)
+	})
+	server, err := device.ListenNormalIPNode(device.IPNodeConfig{Port: bip.PortConfig{Local: netip.MustParseAddrPort("127.0.0.1:0"), Broadcast: netip.MustParseAddrPort("127.0.0.1:47808")}, Application: transaction.ApplicationConfig{Server: serverHandler}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,11 +136,25 @@ func TestPropertyEditorDeviceIdentityAndLabelsLoopback(t *testing.T) {
 	}
 	peer := discovered.([]peerInfo)[0]
 	originalKey := peer.Key
-	result, err := b.session.write(ctx, peer, operationArgs{Object: peer.Device, Property: "object-name", ValueType: "character-string", Value: "After", Confirmed: true})
+	result, err := b.session.read(ctx, peer, []selection{
+		{Object: peer.Device, Property: "object-name"},
+		{Object: peer.Device, Property: "present-value"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := result.(map[string]any)["readback"].(map[string]any)["rows"].([]propertyRow)
+	read := result.(map[string]any)
+	rows := read["rows"].([]propertyRow)
+	if read["rpm"] != 1 || read["rp"] != 2 || len(rows) != 2 ||
+		rows[0].Property != "object-name" || rows[0].EditorValue != "Before" || rows[0].Error != "" ||
+		rows[1].Property != "present-value" || rows[1].Error != "BACnet error class 2, code 32" {
+		t.Fatalf("individual reads did not recover the Device name: %+v", read)
+	}
+	result, err = b.session.write(ctx, peer, operationArgs{Object: peer.Device, Property: "object-name", ValueType: "character-string", Value: "After", Confirmed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows = result.(map[string]any)["readback"].(map[string]any)["rows"].([]propertyRow)
 	if rows[0].EditorValue != "After" || b.session.devices()[0].Name != "After" {
 		t.Fatalf("name not verified: %+v", rows)
 	}

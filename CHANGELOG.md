@@ -8,6 +8,14 @@ are in `docs/`; installation downloads are on GitHub Releases.
 - Establish a documented branch/PR workflow, conventional subjects, local hooks,
   formatting/file/secret guards, protected main and immutable release tags.
 
+## [0.2.24] - 2026-12-03
+
+- Recover device names and other readable properties when a controller rejects
+  a whole multiple-property read with Unknown Property.
+- Keep the Device object out of automatic Present Value reads. Windows hides
+  the Present Value actions while the Device object is selected.
+- Verify device-name changes by reading the saved value back after the write.
+
 ## [0.2.23] - 2026-11-28
 
 - Show readable BACnet choices, bit flags, object types, priorities and errors.

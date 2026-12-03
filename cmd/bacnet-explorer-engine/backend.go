@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cplymill/go-bacnet/apdu"
 	"github.com/cplymill/go-bacnet/datalink"
 	"github.com/cplymill/go-bacnet/datalink/bip"
 	"github.com/cplymill/go-bacnet/datalink/bip6"
@@ -169,7 +170,7 @@ func (b *backend) dispatch(ctx context.Context, request rpcRequest) (any, error)
 		if err != nil {
 			ports = []string{}
 		}
-		return map[string]any{"interfaces": addresses, "interfaceProfiles": profiles, "serialPorts": ports, "version": "0.2.20"}, nil
+		return map[string]any{"interfaces": addresses, "interfaceProfiles": profiles, "serialPorts": ports, "version": "0.2.24"}, nil
 	case "connect":
 		var config connectionConfig
 		if err := decodeStrict(request.Args, &config); err != nil {
@@ -794,6 +795,58 @@ func valueType(value []byte) string {
 	return names[header.Number]
 }
 
+func (s *session) readBatch(ctx context.Context, peer peerInfo, plan []remote.Selection) (remote.BatchReadResult, error) {
+	limits := encoding.Limits{MaxInputLength: 1 << 20, MaxValueLength: 256 << 10}
+	var progress remote.BatchReadProgress
+	result, err := remote.ReadPropertiesDataLink(ctx, s.node, peer.peer, plan, remote.BatchReadConfig{
+		MaxRequestAPDU: min(peer.MaxAPDU, 1476), MaxSelections: 16, Encoding: limits,
+	}, func(update remote.BatchReadProgress) { progress = update })
+	var failure *device.RemoteResponseError
+	if !errors.As(err, &failure) || failure.ServiceChoice != apdu.ConfirmedReadPropertyMultiple ||
+		failure.ProtocolError == nil || failure.ProtocolError.Class != service.ErrorClassProperty ||
+		failure.ProtocolError.Code != service.ErrorCodeUnknownProperty {
+		return result, err
+	}
+	// Some devices answer the entire multiple-read request with Unknown Property.
+	// Keep the completed results, then identify the unsupported selectors individually.
+	result.ReadPropertyMultiple = max(result.ReadPropertyMultiple, progress.ReadPropertyMultiple)
+	result.ReadProperty = max(result.ReadProperty, progress.ReadProperty)
+	result.Splits = max(result.Splits, progress.Splits)
+	completed := make(map[remote.Selection]bool, len(plan))
+	for _, object := range result.Objects {
+		for _, property := range object.Results {
+			completed[remote.Selection{ObjectIdentifier: object.ObjectIdentifier, PropertyIdentifier: property.PropertyIdentifier, ArrayIndex: property.ArrayIndex}] = true
+		}
+	}
+	for _, item := range plan {
+		if completed[item] {
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+		reply, err := s.node.ReadProperty(ctx, peer.peer, service.ReadPropertyRequest{
+			ObjectIdentifier: item.ObjectIdentifier, PropertyIdentifier: item.PropertyIdentifier, ArrayIndex: item.ArrayIndex,
+		}, limits)
+		result.ReadProperty++
+		property := service.PropertyResult{PropertyIdentifier: item.PropertyIdentifier, ArrayIndex: item.ArrayIndex}
+		if err != nil {
+			var singleFailure *device.RemoteResponseError
+			if !errors.As(err, &singleFailure) || singleFailure.ProtocolError == nil {
+				return result, err
+			}
+			property.Error = singleFailure.ProtocolError
+		} else {
+			property.Value = reply.Value
+			property.ValuePresent = true
+		}
+		result.Objects = append(result.Objects, service.ReadAccessResult{
+			ObjectIdentifier: item.ObjectIdentifier, Results: []service.PropertyResult{property},
+		})
+	}
+	return result, nil
+}
+
 func (s *session) read(ctx context.Context, peer peerInfo, selections []selection) (any, error) {
 	if len(selections) < 1 || len(selections) > 30000 {
 		return nil, errors.New("select 1..30000 properties")
@@ -806,12 +859,11 @@ func (s *session) read(ctx context.Context, peer peerInfo, selections []selectio
 		}
 		plan = append(plan, parsed)
 	}
-	maxAPDU := min(peer.MaxAPDU, 1476)
 	rows := []propertyRow{}
 	rpm, rp, splits, totalBytes := 0, 0, 0, 0
 	for start := 0; start < len(plan); start += 16 {
 		batchStart := len(rows)
-		result, err := remote.ReadPropertiesDataLink(ctx, s.node, peer.peer, plan[start:min(start+16, len(plan))], remote.BatchReadConfig{MaxRequestAPDU: maxAPDU, MaxSelections: 16, Encoding: encoding.Limits{MaxInputLength: 1 << 20, MaxValueLength: 256 << 10}}, nil)
+		result, err := s.readBatch(ctx, peer, plan[start:min(start+16, len(plan))])
 		rpm += result.ReadPropertyMultiple
 		rp += result.ReadProperty
 		splits += result.Splits
@@ -846,8 +898,9 @@ func (s *session) inventory(ctx context.Context, peer peerInfo) (any, error) {
 	for _, id := range result.Objects {
 		text := objectText(id)
 		objects = append(objects, map[string]string{"object": text, "kind": id.Type().String()})
-		for _, property := range []string{"object-name", "present-value", "units"} {
-			plan = append(plan, selection{Object: text, Property: property})
+		plan = append(plan, selection{Object: text, Property: "object-name"})
+		if id.Type() != types.ObjectTypeDevice {
+			plan = append(plan, selection{Object: text, Property: "present-value"}, selection{Object: text, Property: "units"})
 		}
 	}
 	enrichment, readErr := s.read(ctx, peer, plan)
