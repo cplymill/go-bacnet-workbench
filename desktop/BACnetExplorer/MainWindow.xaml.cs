@@ -51,6 +51,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ObjectId.TextChanged += (_, _) => UpdatePresentValueActions();
         Title = "Go BACnet Workbench " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
         for (var slot = 0; slot < 17; slot++)
             PriorityGrid.Columns.Add(new DataGridTextColumn { Header = slot == 5 ? new TextBlock { Text = "PV6", ToolTip = "Reserved for device minimum on/off timing; operator writes disabled" } : slot < 16 ? $"PV{slot + 1}" : "RD", Binding = new Binding($"[{slot}]"), IsReadOnly = slot is 5 or 16, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 55 });
@@ -511,12 +512,16 @@ public partial class MainWindow : Window
         try
         {
             var selections = lookup.Values.Where(o => o.Name.Length == 0).Select(o => new { @object = o.Object, property = "object-name" })
-                .Concat(lookup.Keys.Select(id => new { @object = id, property = "present-value" }));
-            await Engine.Call("read", new
+                .Concat(lookup.Keys.Where(id => !id.StartsWith("8:", StringComparison.Ordinal))
+                    .Select(id => new { @object = id, property = "present-value" })).ToArray();
+            if (selections.Length > 0)
             {
-                device = peer.Key,
-                selections
-            }, update => Dispatcher.InvokeAsync(() => ApplyNames(update), DispatcherPriority.Background).Task);
+                await Engine.Call("read", new
+                {
+                    device = peer.Key,
+                    selections
+                }, update => Dispatcher.InvokeAsync(() => ApplyNames(update), DispatcherPriority.Background).Task);
+            }
             Status.Text = $"{lookup.Count} objects · names and present values loaded · select an object to inspect its properties";
         }
         finally { loadingNames = false; }
@@ -910,6 +915,18 @@ public partial class MainWindow : Window
         RenderPriorityChanges();
     }
     private object Selector(string? id = null) => new { @object = id ?? ObjectLabels.Numeric(ObjectId.Text), property = PropertyId.Text.Trim(), index = IndexValue };
+    private void UpdatePresentValueActions()
+    {
+        var visibility = Visibility.Collapsed;
+        try
+        {
+            if (!ObjectLabels.Numeric(ObjectId.Text).StartsWith("8:", StringComparison.Ordinal))
+                visibility = Visibility.Visible;
+        }
+        catch (FormatException) { }
+        ReadPresentValueButton.Visibility = AdvancedReadPresentValueButton.Visibility = visibility;
+    }
+
     private async void ReadPresentValue(object sender, RoutedEventArgs e) => await Run("Read present value", async () =>
     {
         var peer = CurrentPeer;

@@ -1,6 +1,6 @@
 # Go BACnet Workbench — product specification
 
-**Version covered:** 0.2.23
+**Version covered:** 0.2.24
 
 **Reviewed:** November 28, 2026
 
@@ -8,7 +8,7 @@
 
 **Additional distribution:** untested macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.23 source.
+This specification describes application behavior in the 0.2.24 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -58,9 +58,13 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.23-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.23-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; not run on Mac hardware |
-| macOS Intel | `GoBACnetWorkbench-0.2.23-osx-x64-UNTESTED.zip` | Complete desktop app bundle; not run on Mac hardware |
+| Windows x64 | `GoBACnetWorkbench-0.2.24-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.24-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
+| macOS Intel | `GoBACnetWorkbench-0.2.24-osx-x64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
+
+Version 0.2.24 retries individual properties when a controller rejects a whole
+multiple-property read with Unknown Property. The Windows explorer omits
+Present Value requests and controls for the Device object during inventory.
 
 Version 0.2.23 shows readable names alongside BACnet choice codes and bit flags.
 It uses device-provided state names where available and retains unrecognized codes
@@ -78,7 +82,8 @@ open the selected network/serial resources remain environment requirements.
 Mac archives include the self-contained interface, native libraries, engine,
 license notices and preview instructions in an `.app` distribution. The bundle
 declares macOS 14 as its minimum version; this is a packaging target, not a tested
-compatibility result. The Mac packages are unsigned and not notarized. macOS may
+compatibility result. The Mac packages have an ad hoc signature and have not
+received Developer ID signing or notarization. macOS may
 block opening them. No Windows ARM, Linux package, Mac installer, automatic
 updater or Mac hardware qualification is claimed for 0.2.22.
 

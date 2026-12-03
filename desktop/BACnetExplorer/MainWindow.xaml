@@ -292,7 +292,7 @@
                     <TextBlock x:Name="PropertyCurrentValue" TextWrapping="Wrap" MaxHeight="55" Margin="0,4,0,5" />
                     <TextBlock x:Name="PropertyAccessSummary" TextWrapping="Wrap" Foreground="#536B86" Margin="0,3,0,4" />
                     <TextBlock x:Name="PropertyEditHint" Foreground="#65788F" TextWrapping="Wrap" />
-                    <Button Content="Read present value" Click="ReadPresentValue" HorizontalAlignment="Left" Margin="0,6,0,0" ToolTip="Read the present value of the selected object" />
+                    <Button x:Name="ReadPresentValueButton" Content="Read present value" Click="ReadPresentValue" HorizontalAlignment="Left" Margin="0,6,0,0" ToolTip="Read the present value of the selected object" />
                     <Button x:Name="UsePropertyEditorButton" Content="Open visual editor" Click="OpenVisualPropertyEditor" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <Expander Header="Advanced tools" Margin="0,6,0,0">
                     <StackPanel>
@@ -310,7 +310,7 @@
                         <TextBlock Text="Array item (blank = all items)" />
                         <TextBox x:Name="ArrayIndex" Width="150" />
                       </StackPanel>
-                      <Button Content="Read present value" Click="ReadPresentValue" VerticalAlignment="Bottom" Margin="0,0,7,3" />
+                      <Button x:Name="AdvancedReadPresentValueButton" Content="Read present value" Click="ReadPresentValue" VerticalAlignment="Bottom" Margin="0,0,7,3" />
                       <Button Content="Read this property" Click="ReadCustom" VerticalAlignment="Bottom" Margin="0,0,7,3" />
                       <Button Content="Add watch" Click="WatchProperty" VerticalAlignment="Bottom" Margin="0,0,7,3" />
                       <Button Content="Request selected writes…" Click="BulkWrite" VerticalAlignment="Bottom" Margin="0,0,0,3" />

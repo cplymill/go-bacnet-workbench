@@ -19,7 +19,8 @@ internal static class InventoryChecks
         (T)typeof(MainWindow).GetField(name, Private)!.GetValue(window)!;
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 
     private static EngineClient Start()
@@ -51,8 +52,10 @@ internal static class InventoryChecks
         var resets = 0;
         void Changed(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (e.Action == NotifyCollectionChangedAction.Reset) resets++;
-            if (e.NewItems?.Count > 0 && firstPageRow == null) firstPageRow = (ObjectRow)e.NewItems[0]!;
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+                resets++;
+            if (e.NewItems?.Count > 0 && firstPageRow == null)
+                firstPageRow = (ObjectRow)e.NewItems[0]!;
         }
         objects.CollectionChanged += Changed;
         await (Task)Invoke(window, "LoadInventory", peer, false)!;
@@ -63,8 +66,18 @@ internal static class InventoryChecks
         ((TextBox)window.FindName("ObjectFilter")).Text = "AHU";
         Invoke(window, "ApplyObjectFilter");
         Check(!view.OfType<ObjectRow>().Any(), "Search fixture unexpectedly matched an unnamed row.");
+        peer.Children.Add(new ObjectRow { Object = peer.Device, Owner = peer });
         await (Task)Invoke(window, "ReadObjectNames", peer)!;
         Check(view.OfType<ObjectRow>().Single().Object == "2:0", "Names arriving after search did not update filtered results.");
+        var objectId = (TextBox)window.FindName("ObjectId");
+        foreach (var name in new[] { "ReadPresentValueButton", "AdvancedReadPresentValueButton" })
+        {
+            var button = (Button)window.FindName(name);
+            objectId.Text = "DEV:1";
+            Check(button.Visibility == System.Windows.Visibility.Collapsed, "The Device object offered an unsupported Present Value read.");
+            objectId.Text = "AV:1";
+            Check(button.Visibility == System.Windows.Visibility.Visible, "The point inspector lost its Present Value action.");
+        }
         ((TextBox)window.FindName("ObjectFilter")).Text = "";
         Invoke(window, "ApplyObjectFilter");
         var original = objects[0];
@@ -124,7 +137,8 @@ internal static class InventoryChecks
         var output = new object();
         void Reply(object value)
         {
-            lock (output) Console.WriteLine(JsonSerializer.Serialize(value));
+            lock (output)
+                Console.WriteLine(JsonSerializer.Serialize(value));
         }
         var large = true;
         var slow = false;
@@ -139,17 +153,81 @@ internal static class InventoryChecks
             var root = request.RootElement;
             var id = root.GetProperty("id").GetInt64();
             var op = root.GetProperty("op").GetString();
-            if (op == "cancel") { cancels++; readStop?.Cancel(); Reply(new { id, result = true }); continue; }
-            if (op == "cancel-count") { Reply(new { id, result = cancels }); continue; }
-            if (op == "arm-engine-exit") { exit = true; Reply(new { id, result = true }); continue; }
-            if (op == "read" && exit) break;
-            if (op == "arm-slow-poll") { slow = true; Reply(new { id, result = true }); continue; }
-            if (op == "arm-missing-result") { missing = true; Reply(new { id, result = true }); continue; }
+            if (op == "cancel")
+            {
+                cancels++;
+                readStop?.Cancel();
+                Reply(new
+                {
+                    id,
+                    result = true
+                });
+                continue;
+            }
+            if (op == "cancel-count")
+            {
+                Reply(new
+                {
+                    id,
+                    result = cancels
+                });
+                continue;
+            }
+            if (op == "arm-engine-exit")
+            {
+                exit = true;
+                Reply(new
+                {
+                    id,
+                    result = true
+                });
+                continue;
+            }
+            if (op == "read" && exit)
+                break;
+            if (op == "arm-slow-poll")
+            {
+                slow = true;
+                Reply(new
+                {
+                    id,
+                    result = true
+                });
+                continue;
+            }
+            if (op == "arm-missing-result")
+            {
+                missing = true;
+                Reply(new
+                {
+                    id,
+                    result = true
+                });
+                continue;
+            }
             if (op == "object-list")
             {
                 var objects = Enumerable.Range(0, 3).Select(i => new { @object = $"2:{i}", kind = "analog-value" }).ToArray();
-                Reply(new { id, progress = true, result = new { objects, completed = 3, total = 3 } });
-                Reply(new { id, result = new { objects, indexedFallback = true } });
+                Reply(new
+                {
+                    id,
+                    progress = true,
+                    result = new
+                    {
+                        objects,
+                        completed = 3,
+                        total = 3
+                    }
+                });
+                Reply(new
+                {
+                    id,
+                    result = new
+                    {
+                        objects,
+                        indexedFallback = true
+                    }
+                });
             }
             else if (op == "inventory")
             {
@@ -161,7 +239,22 @@ internal static class InventoryChecks
                     new PropertyRow { Device = "peer", Object = $"2:{i}", Property = "present-value", Value = i.ToString() },
                     new PropertyRow { Device = "peer", Object = $"2:{i}", Property = "units", Value = "degrees-celsius" }
                 }).ToArray();
-                Reply(new { id, result = new { objects, enrichment = new { rows, rpm = 1, rp = 0, splits = 0 }, indexedFallback = false } });
+                Reply(new
+                {
+                    id,
+                    result = new
+                    {
+                        objects,
+                        enrichment = new
+                        {
+                            rows,
+                            rpm = 1,
+                            rp = 0,
+                            splits = 0
+                        },
+                        indexedFallback = false
+                    }
+                });
             }
             else if (op == "read" && slow)
             {
@@ -171,20 +264,51 @@ internal static class InventoryChecks
                 var token = readStop.Token;
                 active = Task.Run(async () =>
                 {
-                    try { await Task.Delay(TimeSpan.FromSeconds(10), token); Reply(new { id, result = new { rows = Array.Empty<PropertyRow>() } }); }
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(10), token);
+                        Reply(new
+                        {
+                            id,
+                            result = new
+                            {
+                                rows = Array.Empty<PropertyRow>()
+                            }
+                        });
+                    }
                     catch (OperationCanceledException) { Reply(new { id, error = "Read canceled" }); }
                 });
             }
             else if (op == "read")
             {
+                var selectors = root.GetProperty("args").GetProperty("selections").EnumerateArray();
+                if (selectors.Any(item => item.GetProperty("object").GetString() == "8:1" &&
+                    item.GetProperty("property").GetString() == "present-value"))
+                    throw new InvalidOperationException("Inventory requested Present Value for the Device object.");
                 var rows = missing ? Array.Empty<PropertyRow>() : new[] {
                     new PropertyRow { Device = "peer", Object = "2:0", Property = "object-name", Value = "AHU" },
                     new PropertyRow { Device = "peer", Object = "2:0", Property = "present-value", Value = "5" }
                 };
-                Reply(new { id, progress = true, result = new { rows } });
-                Reply(new { id, result = new { rows } });
+                Reply(new
+                {
+                    id,
+                    progress = true,
+                    result = new
+                    {
+                        rows
+                    }
+                });
+                Reply(new
+                {
+                    id,
+                    result = new
+                    {
+                        rows
+                    }
+                });
             }
-            else throw new InvalidOperationException("Unexpected inventory fixture operation.");
+            else
+                throw new InvalidOperationException("Unexpected inventory fixture operation.");
         }
         readStop?.Cancel();
         active?.GetAwaiter().GetResult();
