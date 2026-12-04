@@ -119,6 +119,28 @@ internal static class BacnetDisplay
         return Scalar(row, value, index < row.ArrayTypes.Length ? row.ArrayTypes[index] : "", context);
     }
 
+    internal static string[] PriorityCells(PropertyRow priorities, PropertyRow? fallback)
+    {
+        var defaultValue = fallback == null ? "Not read"
+            : fallback.Error.Length == 0 ? PriorityCellValue(fallback.Value) : fallback.DisplayError;
+        return priorities.Elements.Select(PriorityCellValue).Append(defaultValue).ToArray();
+    }
+
+    internal static string PriorityCellValue(string value)
+    {
+        if (value.StartsWith(Enumerated, StringComparison.Ordinal))
+            return value[Enumerated.Length..];
+        if (value.StartsWith('"'))
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<string>(value) ?? value;
+            }
+            catch (JsonException) { }
+        }
+        return value;
+    }
+
     private static string Scalar(PropertyRow row, string value, string type, IEnumerable<PropertyRow>? context, string? editor = null)
     {
         if (value.Length == 0)

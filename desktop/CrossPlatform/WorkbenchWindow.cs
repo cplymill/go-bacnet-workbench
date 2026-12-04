@@ -39,6 +39,9 @@ public sealed partial class WorkbenchWindow : Window
     private readonly ListBox devices = new();
     private readonly DataGrid objectGrid = Table(("Object", "ObjectLabel"), ("Name", "Name"), ("Value", "DisplayValue"));
     private readonly DataGrid propertyGrid = Table(("Property", "DisplayName"), ("Value", "DisplayValue"), ("Type", "DisplayType"), ("Access", "AccessStatus"), ("Error", "DisplayError"));
+    private readonly DataGrid priorityGrid = Table(Enumerable.Range(0, 17)
+        .Select(index => (index == 16 ? "RD" : $"PV{index + 1}", $"[{index}]")).ToArray());
+    private readonly StackPanel priorityPanel = new() { IsVisible = false };
     private readonly DataGrid watchGrid = Table(("Point", "Caption"), ("Value", "Value"), ("Quality", "Quality"), ("Updated", "Updated"));
     private readonly DataGrid eventGrid = Table(("Object", "ObjectLabel"), ("State", "DisplayState"), ("Notice", "DisplayNotifyType"), ("Acknowledged", "DisplayAcknowledged"), ("Priority", "PriorityDisplay"));
     private readonly TextBlock status = new() { Text = "Offline · choose a connection and Connect.", TextWrapping = TextWrapping.Wrap };
@@ -220,9 +223,17 @@ public sealed partial class WorkbenchWindow : Window
         }
         };
         var split = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,310") };
-        var left = new Grid { RowDefinitions = new RowDefinitions("2*,8,3*") };
+        var left = new Grid { RowDefinitions = new RowDefinitions("2*,8,Auto,3*") };
         left.Children.Add(objectGrid);
-        Grid.SetRow(propertyGrid, 2);
+        priorityGrid.MinHeight = 0;
+        priorityGrid.Height = 70;
+        foreach (var column in priorityGrid.Columns)
+            column.Width = new DataGridLength(80);
+        priorityPanel.Children.Add(new TextBlock { Text = "Priority values" });
+        priorityPanel.Children.Add(priorityGrid);
+        Grid.SetRow(priorityPanel, 2);
+        left.Children.Add(priorityPanel);
+        Grid.SetRow(propertyGrid, 3);
         left.Children.Add(propertyGrid);
         split.Children.Add(left);
         Grid.SetColumn(edit, 2);
@@ -463,6 +474,7 @@ public sealed partial class WorkbenchWindow : Window
         peers.Clear();
         objects.Clear();
         properties.Clear();
+        ShowPriorityValues([]);
         peer = null;
         property = null;
         objectId = "";
@@ -547,6 +559,7 @@ public sealed partial class WorkbenchWindow : Window
             }
             peer = selected;
             objectId = selected.Device;
+            ShowPriorityValues([]);
             property = null;
             propertyDraft = "";
             value.Text = "";
@@ -613,6 +626,7 @@ public sealed partial class WorkbenchWindow : Window
             if (!await AdmitDraft())
                 return;
             objectId = selected.Object;
+            ShowPriorityValues([]);
             property = null;
             propertyDraft = "";
             value.Text = "";
@@ -628,6 +642,7 @@ public sealed partial class WorkbenchWindow : Window
         });
         var rows = Rows(result);
         PropertyEditPolicy.Apply(rows);
+        ShowPriorityValues(rows);
         // Retain an unsent property draft when refreshing observations.
         var identity = property?.Identity;
         properties.Clear();
@@ -728,7 +743,18 @@ public sealed partial class WorkbenchWindow : Window
             selections = new[] { new { @object = objectId, property = "priority-array" }, new { @object = objectId, property = "relinquish-default" } }
         }));
         output.Text = Pretty(rows);
-        status.Text = "Priority observations are available in Tools & diagnostics.";
+        ShowPriorityValues(rows);
+        status.Text = priorityPanel.IsVisible ? "Priority values refreshed."
+            : rows.FirstOrDefault(row => row.Property == "priority-array" && row.Error.Length > 0)?.DisplayError
+                ?? "The device did not return all sixteen priority values.";
+    }
+
+    private void ShowPriorityValues(IReadOnlyList<PropertyRow> rows)
+    {
+        var priorities = rows.FirstOrDefault(row => row.Property == "priority-array" && row.Error.Length == 0 && row.Elements?.Length == 16);
+        var fallback = rows.FirstOrDefault(row => row.Property == "relinquish-default");
+        priorityPanel.IsVisible = priorities != null;
+        priorityGrid.ItemsSource = priorities == null ? null : new[] { BacnetDisplay.PriorityCells(priorities, fallback) };
     }
 
     internal async Task Shutdown()

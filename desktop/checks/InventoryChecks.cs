@@ -36,6 +36,7 @@ internal static class InventoryChecks
 
     internal static async Task Run()
     {
+        CheckPriorityCells();
         await using var engine = Start();
         var window = new MainWindow();
         Set(window, "engine", engine);
@@ -130,6 +131,36 @@ internal static class InventoryChecks
         await (Task)Invoke(window, "Monitor")!;
         Check(!Field<bool>(window, "connected") && watch.Quality == "Connection lost", "Engine failure during polling was not surfaced immediately.");
         Console.WriteLine("PASS: terminal engine loss during polling marks the connection offline in the same cycle.");
+    }
+
+    private static void CheckPriorityCells()
+    {
+        var window = new MainWindow();
+        var grid = (DataGrid)window.FindName("PriorityGrid");
+        var slots = Enumerable.Repeat("null", 16).ToArray();
+        slots[7] = "12.5";
+        slots[8] = "enumerated:1";
+        slots[9] = "\"Heating\"";
+        var priorities = new PropertyRow { Device = "peer", Object = "2:1", Property = "priority-array", Elements = slots };
+        var fallback = new PropertyRow { Device = "peer", Object = "2:1", Property = "relinquish-default", Type = "real", Value = "0" };
+        var units = new PropertyRow { Device = "peer", Object = "2:1", Property = "units", Type = "enumerated", Value = "degrees-celsius" };
+
+        Invoke(window, "ShowPropertyRows", (object)new[] { priorities, fallback, units });
+        var cells = ((string[][])grid.ItemsSource).Single();
+        var expectedSlots = slots.ToArray();
+        expectedSlots[8] = "1";
+        expectedSlots[9] = "Heating";
+        Check(cells.Length == 17 && cells.Take(16).SequenceEqual(expectedSlots) && cells[16] == "0",
+            "The priority grid added labels or units to an observed value.");
+
+        Invoke(window, "ShowPropertyRows", (object)new[] { priorities });
+        Check(((string[][])grid.ItemsSource).Single()[16] == "Not read", "Missing Relinquish Default appeared as a null reading.");
+
+        fallback.Error = "BACnet error class 2, code 32";
+        Invoke(window, "ShowPropertyRows", (object)new[] { priorities, fallback });
+        Check(((string[][])grid.ItemsSource).Single()[16].Contains("Unknown property", StringComparison.Ordinal),
+            "The priority grid hid a Relinquish Default read error.");
+        Console.WriteLine("PASS: priority cells show observed values without added labels or units and distinguish unavailable reads.");
     }
 
     internal static void Serve()

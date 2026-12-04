@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -15,14 +14,13 @@ public partial class MainWindow
     private void RenderPriorityChanges()
     {
         var values = priorityDisplaySnapshot.ToArray();
-        if (priorityChangePeer?.Key == priorityPeer?.Key && priorityChangeObject == priorityObject)
-            foreach (var (slot, change) in priorityChanges)
-                if (values.Length > slot - 1)
-                    values[slot - 1] = change.Value + " *";
         PriorityGrid.ItemsSource = values.Length == 0 ? null : new[] { values };
         WritePriorityButton.IsEnabled = priorityChanges.Count > 0;
-        PriorityPendingSummary.Text = priorityChanges.Count == 0 ? "No pending writes." : $"{priorityChanges.Count} pending change(s) · * marks an unsent value · click Write changes to send";
+        PriorityPendingSummary.Text = priorityChanges.Count == 0
+            ? "No pending writes."
+            : "Unsent changes · " + string.Join(", ", priorityChanges.Select(change => $"PV{change.Key} = {change.Value.Value}"));
     }
+
     private void ClearPriorityChanges()
     {
         priorityChanges.Clear();
@@ -49,12 +47,7 @@ public partial class MainWindow
             editor.SelectAll();
             return;
         }
-        if (value.StartsWith("enumerated:", StringComparison.Ordinal))
-            value = value[11..];
-        else if (value.StartsWith('"'))
-            value = JsonSerializer.Deserialize<string>(value) ?? value;
-        else if (value == "null")
-            value = "";
+        value = value == "null" ? "" : BacnetDisplay.PriorityCellValue(value);
         editor.Text = value;
         priorityEditingValue = value;
         priorityEditingType = priorityValueType;

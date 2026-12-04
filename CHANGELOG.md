@@ -8,6 +8,14 @@ are in `docs/`; installation downloads are on GitHub Releases.
 - Establish a documented branch/PR workflow, conventional subjects, local hooks,
   formatting/file/secret guards, protected main and immutable release tags.
 
+## [0.2.25] - 2026-12-04
+
+- Show `null` for released command priorities and the device-reported value for
+  occupied slots on Windows and macOS. The relinquish default shows its value
+  without units, and unavailable reads remain distinct.
+- Show unsent Windows priority edits below the grid. The Mac property inspector
+  displays its priority values in a dedicated grid.
+
 ## [0.2.24] - 2026-12-03
 
 - Recover device names and other readable properties when a controller rejects
