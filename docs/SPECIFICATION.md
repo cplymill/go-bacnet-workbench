@@ -1,6 +1,6 @@
 # Go BACnet Workbench — product specification
 
-**Version covered:** 0.2.24
+**Version covered:** 0.2.25
 
 **Reviewed:** November 28, 2026
 
@@ -8,7 +8,7 @@
 
 **Additional distribution:** untested macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.24 source.
+This specification describes application behavior in the 0.2.25 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -58,9 +58,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.24-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.24-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
-| macOS Intel | `GoBACnetWorkbench-0.2.24-osx-x64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
+| Windows x64 | `GoBACnetWorkbench-0.2.25-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.25-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
+| macOS Intel | `GoBACnetWorkbench-0.2.25-osx-x64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
 
 Version 0.2.24 retries individual properties when a controller rejects a whole
 multiple-property read with Unknown Property. The Windows explorer omits
@@ -210,16 +210,17 @@ draft; navigation asks before discarding affected local editor changes.
 
 ### Commandable properties
 
-Windows displays the sixteen priority slots, relinquish default and effective
-present value when available. Operators can stage slot values, preview a set of
-changes, write selected changes, relinquish a selected priority or relinquish all
-fifteen operator priorities. The application uses the reported present-value
+Windows and Mac display the sixteen priority slots and relinquish default when
+available. Each slot shows `null` when released and the reported value when
+occupied. The relinquish default displays its value without units. Windows also
+shows the effective present value. Operators can stage slot values below the
+grid, preview and write selected changes, relinquish one priority or relinquish
+all fifteen operator priorities. The application uses the reported present-value
 type. **Priority 6 is visible for diagnosis but reserved against operator writes
 and relinquishment.** Relinquish sends NULL at an explicit priority.
 
-Mac provides priority-array inspection and an explicit priority for selected
-property writes/relinquishment. It does not provide the WPF multi-cell priority
-staging table or its relinquish-all operator-priorities control.
+The Mac grid shows observed values. Use the Mac property editor to write or
+relinquish one explicit priority.
 
 Windows also supports selected-object bulk writes with exact targets and
 priorities previewed before sending. Writes are independent, stop at the first

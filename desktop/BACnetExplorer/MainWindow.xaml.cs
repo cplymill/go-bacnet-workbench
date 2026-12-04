@@ -896,7 +896,7 @@ public partial class MainWindow : Window
         }
         finally { replacingPropertyRows = false; }
         var present = properties.FirstOrDefault(r => r.Property == "present-value" && r.Error.Length == 0);
-        var priorities = properties.FirstOrDefault(r => r.Property == "priority-array" && r.Elements?.Length == 16);
+        var priorities = properties.FirstOrDefault(r => r.Property == "priority-array" && r.Error.Length == 0 && r.Elements?.Length == 16);
         var fallback = properties.FirstOrDefault(r => r.Property == "relinquish-default");
         PriorityPanel.Visibility = present != null || priorities != null ? Visibility.Visible : Visibility.Collapsed;
         PresentValueSummary.Text = present == null ? "Priority values" : $"Present value · {present.DisplayValue}";
@@ -908,10 +908,7 @@ public partial class MainWindow : Window
         priorityPeer = peers.FirstOrDefault(p => p.Key == (priorities ?? present)?.Device);
         priorityValueType = present?.Type ?? fallback?.Type ?? "";
         prioritySnapshot = priorities?.Elements ?? [];
-        priorityDisplaySnapshot = priorities == null ? [] : Enumerable.Range(0, priorities.Elements.Length)
-            .Select(index => BacnetDisplay.Priority(priorities, index, snapshot))
-            .Append(fallback == null ? "Not read" : fallback.Error.Length == 0 ? fallback.DisplayValue : fallback.DisplayError)
-            .ToArray();
+        priorityDisplaySnapshot = priorities == null ? [] : BacnetDisplay.PriorityCells(priorities, fallback);
         RenderPriorityChanges();
     }
     private object Selector(string? id = null) => new { @object = id ?? ObjectLabels.Numeric(ObjectId.Text), property = PropertyId.Text.Trim(), index = IndexValue };

@@ -258,7 +258,7 @@
                     <Button Content="Relinquish selected" Click="RelinquishPriority" />
                     <Button Content="Relinquish operator priorities…" Click="RelinquishAllPriorities" />
                   </WrapPanel>
-                  <TextBlock x:Name="PriorityPendingSummary" Text="No pending writes." Foreground="#65788F" Margin="0,4,0,0" />
+                  <TextBlock x:Name="PriorityPendingSummary" Text="No pending writes." TextWrapping="Wrap" Foreground="#65788F" Margin="0,4,0,0" />
                 </StackPanel>
                 <DataGrid x:Name="PropertyGrid" Grid.Row="2" Grid.Column="0" RowHeight="34" SelectionChanged="PropertySelected" SelectionMode="Extended" MouseDoubleClick="EditSelectedProperty">
                   <DataGrid.Columns>
