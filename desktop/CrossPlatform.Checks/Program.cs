@@ -85,7 +85,8 @@ internal static class Checks
         Set(window, "objectId", "2:1");
         await Call(window, "ReadInventory", true);
         Require(Field<ObservableCollection<ObjectRow>>(window, "objects").Single().Name == "Room temperature",
-            "Inventory enrichment lost object identity.");
+            "Inventory did not finish after a property-only progress update.");
+        Console.WriteLine("PASS: Mac inventory loads after property-only engine progress.");
         await Call(window, "ReadProperties");
         var rows = Field<ObservableCollection<PropertyRow>>(window, "properties");
         var priorityGrid = Field<DataGrid>(window, "priorityGrid");
@@ -243,6 +244,13 @@ internal static class Fixture
             }
             if (operation is "inventory" or "object-list")
             {
+                if (operation == "inventory")
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        id,
+                        progress = true,
+                        result = Properties()
+                    }));
                 Reply(id, new
                 {
                     objects = new[] { new { @object = "2:1", kind = "analog-value" } },
