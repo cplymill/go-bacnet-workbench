@@ -3,7 +3,7 @@
 Release tags and published assets remain immutable. Detailed evidence and guides
 are in `docs/`; installation downloads are on GitHub Releases.
 
-## [Unreleased]
+## [0.2.26] - 2026-12-09
 
 - Fix Mac inventory reads that could fail when property updates arrived before
   the completed object list.

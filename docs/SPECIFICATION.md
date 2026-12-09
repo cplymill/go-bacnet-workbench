@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.25
+**Released version covered:** 0.2.26
 
-**Reviewed:** November 28, 2026
+**Application source:** [v0.2.26 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.26)
 
 **Primary application:** Windows x64 desktop
 
 **Additional distribution:** untested macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.25 source.
+This specification describes application behavior in the 0.2.26 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -58,9 +58,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.25-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.25-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
-| macOS Intel | `GoBACnetWorkbench-0.2.25-osx-x64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
+| Windows x64 | `GoBACnetWorkbench-0.2.26-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.26-osx-arm64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
+| macOS Intel | `GoBACnetWorkbench-0.2.26-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -325,7 +325,7 @@ selectors, unsupported versions and oversized imports are rejected.
 
 Property, watch and snapshot exports pair readable values and errors with
 original data. Workspace and baseline JSON retain their existing format.
-Readable labels are included within the file limit. The v0.2.25 grid uses
+Readable labels are included within the file limit. The v0.2.26 grid uses
 `null` for released priorities. Readable summary and comparison fields can
 display `Released (NULL)`.
 
@@ -548,12 +548,13 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.25 release evidence](releases/0.2.25.json) records the source revision,
+The [v0.2.26 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.26) record the source revision,
 package checks, Windows desktop checks, and Mac interface checks run headlessly
 on Windows. The release uses the unchanged compiled engine from v0.2.24.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.
-The [v0.2.20](releases/0.2.20.json) and [v0.2.21](releases/0.2.21.json) records
+The [v0.2.20](releases/0.2.20.json), [v0.2.21](releases/0.2.21.json), and
+[v0.2.25](releases/0.2.25.json) records
 describe those historical packages and checks.
 
 The published screenshot shows the installed Windows v0.2.19 application

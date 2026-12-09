@@ -2,7 +2,7 @@
 
 Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) ZIP from
 [GitHub Releases](https://github.com/cplymill/go-bacnet-workbench/releases/latest).
-The v0.2.25 archives contain a self-contained app and matching compiled engine.
+The v0.2.26 archives contain a self-contained app and matching compiled engine.
 Both declare macOS 14 as the package minimum. They are ad hoc signed and have
 no Apple Developer ID signature or notarization. macOS may refuse to open them.
 
@@ -12,8 +12,8 @@ your processor.
 
 Package checks covered both architectures, executable permissions and bundle
 signatures. The interface was tested headlessly on Windows. Native launch and
-device communication remain unverified for v0.2.25. See the
-[release evidence](releases/0.2.25.json).
+device communication remain unverified for v0.2.26. See the
+[v0.2.26 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.26).
 
 ## Connect and find points
 
@@ -23,9 +23,8 @@ device communication remain unverified for v0.2.25. See the
    **Directed broadcast** for that subnet.
 2. Select **Connect** to connect and start discovery. Use **Discover devices**
    for another scan. The device list remains in the sidebar.
-3. Select a device and a point under **Objects & properties**. In v0.2.25, some
-   inventory reads can fail during enrichment. If the object list is blank
-   after an error, preserve its technical details for troubleshooting.
+3. Select a device, then select a point in **Objects & properties** after the
+   inventory loads. Use **Refresh inventory** to read it again.
 
 ## Watches, priorities and snapshots
 

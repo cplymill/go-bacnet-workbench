@@ -66,5 +66,5 @@ included SDK. Ordinary application contributors can modify the C# interface and
 use the official compiled engine.
 
 See [Contributing](CONTRIBUTING.md) for local checks and release workflow. The
-[v0.2.25 release record](docs/releases/0.2.25.json) identifies the shipped
+[v0.2.26 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.26) identify the shipped
 packages, checksums and validation.
