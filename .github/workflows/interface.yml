@@ -33,6 +33,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: python -m unittest discover -s scripts/tests
+      - run: python scripts/check_documentation.py
       - run: python scripts/check_repository.py --base "$env:BASE_SHA"
       - run: python scripts/check_format.py --base "$env:BASE_SHA"
   windows:

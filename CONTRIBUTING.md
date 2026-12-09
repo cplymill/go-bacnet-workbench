@@ -37,8 +37,8 @@ owner again if the proposed changes change after approval. A push request from
 the owner authorizes the scoped commit and merge once the checks pass.
 
 Administrators are subject to the same pull request and CI protections.
-Force pushes and branch deletion are forbidden. Squash-only merging keeps
-`main` linear.
+Force pushes to `main` and deletion of `main` are forbidden. Squash merging
+keeps `main` linear.
 
 ## Local setup and checks
 
@@ -57,6 +57,7 @@ GitHub checks; they can be skipped locally and are not a security boundary.
 python scripts/check_repository.py
 python scripts/check_repository.py --base origin/main
 python scripts/check_format.py --base origin/main
+python scripts/check_documentation.py
 python -m unittest discover -s scripts/tests
 dotnet run --project desktop/checks/DesktopChecks.csproj -c Release
 dotnet run --project desktop/CrossPlatform.Checks/Workbench.CrossPlatform.Checks.csproj -c Release
@@ -108,6 +109,9 @@ controller or making new protocol-certification claims.
    annotation, SemVer, main ancestry and the corresponding changelog entry.
 4. Publish GitHub Release notes and verified packages with checksums. Keep Windows
    primary and label Mac builds untested until Mac runtime validation exists.
+   Check the user-facing steps against the exact packaged build. Record package
+   inspection, automated fixtures, and any native tests separately in the
+   release evidence. See [v0.2.25](docs/releases/0.2.25.json) for an example.
 5. **Never move or delete a published tag.** Fix a release with a new version.
    GitHub tag rules prohibit tag updates and deletions. Historical 0.2.20/0.2.21
    releases predate this policy; do not rewrite them to make history look compliant.

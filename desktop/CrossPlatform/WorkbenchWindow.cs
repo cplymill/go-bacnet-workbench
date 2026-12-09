@@ -64,7 +64,7 @@ public sealed partial class WorkbenchWindow : Window
     private readonly Button disconnectButton = new() { Content = "Disconnect", IsEnabled = false };
     private readonly TextBlock platformNotice = new()
     {
-        Text = "macOS preview · not runtime-tested on a Mac · unsigned and not notarized",
+        Text = "macOS preview · see the release notes for installation and test status",
         Foreground = Brushes.DarkOrange,
         TextWrapping = TextWrapping.Wrap
     };
@@ -586,7 +586,10 @@ public sealed partial class WorkbenchWindow : Window
         {
             device = selected.Key
         },
-            json => Dispatcher.UIThread.InvokeAsync(() => ApplyInventory(json, selected)).GetTask());
+            // Inventory enrichment sends property rows before the completed object list.
+            json => json.TryGetProperty("objects", out _)
+                ? Dispatcher.UIThread.InvokeAsync(() => ApplyInventory(json, selected)).GetTask()
+                : Task.CompletedTask);
         ApplyInventory(result, selected);
     }
     private void ApplyInventory(JsonElement result, Peer owner)

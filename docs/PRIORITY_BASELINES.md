@@ -1,4 +1,4 @@
-# Priority baselines (0.2.21)
+# Priority baselines
 
 Snapshots now record object names, present values, units, all sixteen command
 priority slots and relinquish defaults using the existing compiled engine.
@@ -18,7 +18,8 @@ Normal object browsing continues to use its existing lightweight enrichment.
 5. Later, load that baseline, select the same address-qualified device and choose
    Compare live. Export differences writes the displayed results to CSV.
 
-Changed slots appear separately, for example:
+Changed slots appear separately. For example, the raw **Baseline** and **Live**
+columns in the Windows CSV can look like this:
 
 | Object | Property | Baseline | Live | Change |
 | --- | --- | --- | --- | --- |
@@ -29,14 +30,16 @@ Changed slots appear separately, for example:
 Here priority 8 was overridden and priority 16 was released. A priority change
 can be reported even when the effective present value stays the same. Priority 6
 is captured and compared for diagnosis; operator write restrictions are unchanged.
+The v0.2.26 grid shows released slots as `null`. Readable fields in
+comparison reports and saved summaries can display `Released (NULL)`.
 When available, differing slot datatypes are included in the comparison text.
 
 ## Mac preview
 
-Capture baseline and Compare use the same snapshot/comparison owner. Save the
-workspace to retain the baseline. Comparison JSON is shown in Tools & diagnostics
-and can be exported there. Mac remains an unsigned, unnotarized preview that has
-not been run on Mac hardware; Windows headless checks are not Mac runtime testing.
+In **Objects & properties**, use **Capture baseline** and then **Save workspace**.
+Use **Compare** and then **Tools & diagnostics → Export result** to save the
+comparison JSON. See the [Mac preview guide](MAC_PREVIEW.md) for installation
+and validation details.
 
 ## Compatibility and limits
 

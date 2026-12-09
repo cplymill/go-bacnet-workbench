@@ -3,10 +3,12 @@
 Release tags and published assets remain immutable. Detailed evidence and guides
 are in `docs/`; installation downloads are on GitHub Releases.
 
-## [Unreleased]
+## [0.2.26] - 2026-12-09
 
-- Establish a documented branch/PR workflow, conventional subjects, local hooks,
-  formatting/file/secret guards, protected main and immutable release tags.
+- Fix Mac inventory reads that could fail when property updates arrived before
+  the completed object list.
+- Add separate Windows and Mac guides, document v0.2.25 validation, and check
+  local documentation links in CI.
 
 ## [0.2.25] - 2026-12-04
 
@@ -26,6 +28,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [0.2.23] - 2026-11-28
 
+- Carry forward the reviewed branch and release workflow, including conventional
+  commit subjects, local hooks, repository checks and immutable release tags.
 - Show readable BACnet choices, bit flags, object types, priorities and errors.
 - Add readable labels to CSV and JSON exports and saved observations while
   retaining numeric selectors, raw observations and workspace compatibility.
@@ -34,6 +38,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 - Carry forward the Windows disconnect and discovery recovery in 0.2.22.
 
 ## [0.2.22] - 2026-11-25
+
+These changes are included in the public v0.2.23 download.
 
 - Windows returns to Devices on disconnect and shows the last discovery results
   as offline. Connect and discover reconnects and starts a fresh scan.
