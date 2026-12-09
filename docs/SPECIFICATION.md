@@ -1,6 +1,6 @@
 # Go BACnet Workbench — product specification
 
-**Version covered:** 0.2.25
+**Released version covered:** 0.2.25
 
 **Reviewed:** November 28, 2026
 
@@ -62,16 +62,6 @@ router and BBMD information does not turn the application into those devices.
 | macOS Apple Silicon | `GoBACnetWorkbench-0.2.25-osx-arm64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
 | macOS Intel | `GoBACnetWorkbench-0.2.25-osx-x64-UNTESTED.zip` | Complete desktop app bundle; native launch unverified for this release |
 
-Version 0.2.24 retries individual properties when a controller rejects a whole
-multiple-property read with Unknown Property. The Windows explorer omits
-Present Value requests and controls for the Device object during inventory.
-
-Version 0.2.23 shows readable names alongside BACnet choice codes and bit flags.
-It uses device-provided state names where available and retains unrecognized codes
-for diagnosis. Property, watch, and snapshot exports include readable values and
-errors alongside their original data. Workspace and baseline JSON remain
-version-compatible, with readable labels added when the file limit permits.
-
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
 supports upgrades through the retained product upgrade identity, and supports
@@ -84,11 +74,13 @@ license notices and preview instructions in an `.app` distribution. The bundle
 declares macOS 14 as its minimum version; this is a packaging target, not a tested
 compatibility result. The Mac packages have an ad hoc signature and have not
 received Developer ID signing or notarization. macOS may
-block opening them. No Windows ARM, Linux package, Mac installer, automatic
-updater or Mac hardware qualification is claimed for 0.2.22.
+block opening them. Official packages cover Windows x64 and the two macOS
+architectures listed above. Updates are downloaded and installed manually.
 
 The published [release](https://github.com/cplymill/go-bacnet-workbench/releases/latest)
 includes SHA-256 checksums for the three application downloads.
+See the [Windows user guide](USER_GUIDE.md#install-or-update) and
+[Mac preview guide](MAC_PREVIEW.md) for installation and update steps.
 
 ## 3. Connections and transports
 
@@ -98,7 +90,7 @@ accepts a timeout of 100–30,000 milliseconds and 0–5 retries.
 
 | Transport | Implemented connection settings and behavior |
 | --- | --- |
-| BACnet/IPv4 | Select a detected local IPv4 interface/address and UDP port, or enter a bind address; directed broadcast address; subnet broadcast derived from detected interfaces |
+| BACnet/IPv4 | Windows offers an interface picker and fills in the detected subnet broadcast. Mac pre-fills one detected interface when available and provides editable IPv4 bind and directed broadcast fields. |
 | IPv4 foreign device | Optional BBMD endpoint and registration lifetime; UI lifetime 30–3,600 seconds |
 | BACnet MS/TP | Serial port, baud rate, unused manager MAC, Max_Master and link network; confirmation of unused MAC and exclusive serial ownership before opening |
 | BACnet/IPv6 | Explicit IPv6 bind address, multicast interface index and three-octet VMAC |
@@ -142,16 +134,16 @@ behavior remain untested on Mac hardware.
   marked offline and reopens connection settings. Connect and discover opens
   the selected connection and replaces the previous list with a fresh scan.
   The Mac preview uses a device list with address/route details.
-- Object inventory arrives in pages, then names, present values and units are
-  enriched. Search updates as names and values arrive. Windows additionally
-  provides type-group filters, including analog, binary, schedules, calendars,
-  files and logs.
+- Windows displays the paged object list as it arrives and refreshes search as
+  names and values are read. Its type filters include analog, binary, schedules,
+  calendars, files and logs. The Mac preview provides text search over its
+  loaded inventory, with the limitations in the [Mac preview guide](MAC_PREVIEW.md).
 
 The default discovery window is 30 seconds. Windows accepts 5–120 seconds;
-the Mac preview and engine accept 1–120 seconds. Discover devices can replace an
-active discovery. Cancel retains discoveries already received. Disconnect or
-closing also interrupts active discovery. Selecting an object can interrupt
-background inventory enrichment to load that object's properties.
+the Mac preview and engine accept 1–120 seconds. Triggering discovery again
+replaces the active scan. Cancel retains discoveries already received.
+Disconnect or closing also interrupts active discovery. On Windows, selecting
+an object can interrupt background enrichment to load its properties.
 
 ## 5. Object and property inspection
 
@@ -172,6 +164,10 @@ back to Property_List and individual reads; older peers without Property_List
 use a bounded common-property fallback. Object_List uses indexed/paged reads
 instead of assuming that the complete list fits a single response. Selective
 reads use bounded batches through the existing stack's remote-read owner.
+When a whole multiple-property read returns Unknown Property, individual reads
+can recover the properties the controller supports. Inventory skips automatic
+Present Value reads for Device objects. Windows also hides the Device object's
+Present Value action.
 
 Windows advanced property controls accept standard names or proprietary numeric
 property IDs and an optional array index. Read present value explicitly targets
@@ -214,8 +210,9 @@ Windows and Mac display the sixteen priority slots and relinquish default when
 available. Each slot shows `null` when released and the reported value when
 occupied. The relinquish default displays its value without units. Windows also
 shows the effective present value. Operators can stage slot values below the
-grid, preview and write selected changes, relinquish one priority or relinquish
-all fifteen operator priorities. The application uses the reported present-value
+grid, write selected changes, relinquish one priority or relinquish all fifteen
+operator priorities. A single edit sends directly. Sending multiple edits
+requires confirmation. The application uses the reported present-value
 type. **Priority 6 is visible for diagnosis but reserved against operator writes
 and relinquishment.** Relinquish sends NULL at an explicit priority.
 
@@ -325,6 +322,12 @@ selectors, unsupported versions and oversized imports are rejected.
 | Diagnostics/results | JSON | JSON |
 | Device property database | JSON | JSON |
 | File content | Binary stream or base64 record-array JSON | Binary stream or base64 record-array JSON |
+
+Property, watch and snapshot exports pair readable values and errors with
+original data. Workspace and baseline JSON retain their existing format.
+Readable labels are included within the file limit. The v0.2.25 grid uses
+`null` for released priorities. Readable summary and comparison fields can
+display `Released (NULL)`.
 
 Local saves use a temporary file followed by replacement. CSV exporters escape
 formula-leading values. Workspaces and exports can contain network addresses,
@@ -545,27 +548,23 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [0.2.21 release evidence](releases/0.2.21.json) records new Windows/shared
-snapshot checks, production-engine IPC checks and Windows MSI payload verification.
-Adapter tests/vet evidence is reused from the unchanged 0.2.20 engine.
-Windows 0.2.22 fixture checks cover disconnecting from a focused device,
-showing previous results offline, and reconnecting from the Devices view.
-Other fixture checks cover search replacement, cancellation, bounded cleanup,
-draft preservation, write/readback behavior, progressive
-inventory, polling/COV coordination and IPC resource behavior. Public GitHub CI
-also builds and runs the Windows desktop and cross-platform headless checks.
+The [v0.2.25 release evidence](releases/0.2.25.json) records the source revision,
+package checks, Windows desktop checks, and Mac interface checks run headlessly
+on Windows. The release uses the unchanged compiled engine from v0.2.24.
+Fixtures cover snapshot round trips, discovery and disconnect recovery,
+cancellation, editor drafts, readback and polling/COV coordination.
+The [v0.2.20](releases/0.2.20.json) and [v0.2.21](releases/0.2.21.json) records
+describe those historical packages and checks.
 
-The published Windows screenshot shows the actual installed 0.2.19 interface
-reading a real device, not a generated mockup. The 0.2.21 Windows UI retains that
-interface. Its image is evidence of that observation, not proof of every
-transport or changing service on physical equipment.
+The published screenshot shows the installed Windows v0.2.19 application
+reading a real device. It records the behavior of that version and workflow.
 
 ![Actual Windows application reading a remote object's properties](images/windows-explorer.png)
 
-Mac bundles were cross-built with their matching compiled engines. Production
-window/headless fixtures ran on Windows; no Mac runtime, signing, notarization,
-serial adapter or physical network qualification is claimed. Interface fixture
-checks do not establish device interoperability or standards certification.
+The Mac archives were verified for architecture, executable permissions and ad
+hoc bundle signatures. Native Mac runtime, serial and network qualification
+remain unverified. Interface fixture checks do not establish device
+interoperability or standards certification.
 
 No additional controller writes, firmware installation, lab reconfiguration or
 protocol qualification was performed to write this documentation. Inspection and

@@ -8,41 +8,25 @@ editing properties, and troubleshooting building automation networks.
 Windows is the primary supported application. The installer includes the runtime
 and compiled BACnet engine; Go and .NET are not required to use it.
 
-Read the **[full product specification](docs/SPECIFICATION.md)** for all implemented
-workflows, transport settings, limits, exports and Windows/Mac differences.
+To update Windows, close Workbench and run the newer MSI. For Apple Silicon
+and Intel downloads, installation and release-specific limitations, see the
+[macOS preview guide](docs/MAC_PREVIEW.md).
+
+Start with the [user guide](docs/USER_GUIDE.md) for discovery, property editing,
+watches, snapshots and exports. The [product specification](docs/SPECIFICATION.md)
+lists supported controls, platform differences and limits.
 
 ![Go BACnet Workbench on Windows reading a device's objects and properties](docs/images/windows-explorer.png)
 
 Actual Windows 0.2.19 application connected to a device.
 
-## Working with devices
+## Windows quick start
 
-- Discover devices and routers, browse objects, and search arriving object names.
-- Inspect properties, edit supported values, and read changes back from the device.
-- Work with command priorities, schedules, calendars, watches, trends and exports.
-- Cancel a search, select a different target, disconnect, or close during discovery.
-- On Windows, Disconnect returns to Devices with the last results visible offline.
-  Choose Connect and discover to reconnect and start a fresh scan.
-- Save workspaces and compare device snapshots, including individual priority
-  slots and relinquish defaults. See the [priority baseline guide](docs/PRIORITY_BASELINES.md).
-
-Choose the correct network interface, connect, and discover. For directed IPv4
-discovery, enter an address such as `192.168.47.10` (default port 47808) or
-`192.168.47.10:47808`. Use Cancel operation to retain discoveries while stopping
-the scan. Discover devices replaces an active search. Use the application only on
-networks and equipment you are authorized to access; confirm the target before writes.
-
-## macOS: untested desktop preview
-
-Full desktop application bundles for Apple Silicon and Intel are available from
-the [latest release](https://github.com/cplymill/go-bacnet-workbench/releases/latest).
-They include the runtime and compiled engine. Extract the archive and copy the
-application to Applications; see the included preview instructions.
-
-These builds have **not been run on a Mac**. They are unsigned and not notarized,
-and macOS may block opening them. The interface has automated headless checks on
-Windows; that does not establish macOS runtime, hardware or network compatibility.
-The Mac interface differs from the Windows WPF application.
+1. In connection settings, choose the BACnet transport and network interface.
+2. Select **Connect and discover**, then choose a device and a point in the
+   left-hand list.
+3. Use **Explorer** for properties, **Watch & trends** for sampling and
+   **Snapshots** for baseline comparison.
 
 ## Source and licensing
 
@@ -57,9 +41,6 @@ permits use with Workbench and redistribution of the unmodified engine with
 Workbench, including modified Workbench applications; it does not grant a general
 SDK or integration license. Third-party components retain their own licenses.
 See [NOTICE](NOTICE).
-
-Compiling source into a binary does not make reverse engineering impossible.
-The source separation and binary license protect the stack's distribution rights.
 
 ## Building the application interface
 
@@ -84,18 +65,6 @@ relative replacement in `go.mod` documents the maintainer's dependency, not an
 included SDK. Ordinary application contributors can modify the C# interface and
 use the official compiled engine.
 
-## Validation
-
-Contributors and coding agents must follow the
-[contribution and Git workflow](CONTRIBUTING.md). It covers branches, reviewed PRs,
-local hooks, CI, release tags, signing and the private-engine boundary.
-
-```powershell
-dotnet run --project desktop/checks/DesktopChecks.csproj -c Release
-dotnet run --project desktop/CrossPlatform.Checks/Workbench.CrossPlatform.Checks.csproj -c Release
-```
-
-Windows UI checks use bounded pipe fixtures by default. The cross-platform checks
-render the production window headlessly and exercise discovery, editing, watches,
-schedule/calendar models and shutdown without contacting devices.
-See [release evidence](docs/releases/0.2.21.json) for the tested release boundary.
+See [Contributing](CONTRIBUTING.md) for local checks and release workflow. The
+[v0.2.25 release record](docs/releases/0.2.25.json) identifies the shipped
+packages, checksums and validation.

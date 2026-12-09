@@ -1,0 +1,45 @@
+{
+  "version": "0.2.25",
+  "date": "2026-12-04",
+  "sourceCommit": "9f0e2ff0f55ccabaad9f44af8a41d3ac61e595d2",
+  "release": "https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.25",
+  "change": "Plain priority slot values on Windows and Mac, and a priority grid in the Mac inspector",
+  "artifacts": [
+    {
+      "name": "GoBACnetWorkbench-0.2.25-x64.msi",
+      "bytes": 66424832,
+      "sha256": "62316fd73f0542d3aaf59709669adc476b052c3e80d927f717232b30e1324a65"
+    },
+    {
+      "name": "GoBACnetWorkbench-0.2.25-osx-arm64-UNTESTED.zip",
+      "bytes": 54213602,
+      "sha256": "37c99d28a4bd17e2c6ac558ce4aa762f1ac793dda35a9f0b69b30d7c7827b388"
+    },
+    {
+      "name": "GoBACnetWorkbench-0.2.25-osx-x64-UNTESTED.zip",
+      "bytes": 56882195,
+      "sha256": "fc1a030e2a77c7459f362954d524629598f64f61e681241642a5a2881045bc14"
+    }
+  ],
+  "engine": {
+    "version": "0.2.24",
+    "sourceCommit": "843f4d711df281ffef67721c423b43fb1dc8c402",
+    "reusedUnchanged": true,
+    "implementationSourceIncluded": false
+  },
+  "validation": {
+    "applicationChecks": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/47323782637",
+    "releasePolicy": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/47324051165",
+    "windowsDesktopFixtures": "PASS",
+    "windowsProductionEngineIpc": "PASS",
+    "windowsInstallerPayloadMatchesStandalone": true,
+    "macInterfaceFixturesOnWindows": "PASS",
+    "macArchitectureAndExecutablePermissionsVerified": true,
+    "macBundleSealVerified": true,
+    "macSigning": "ad hoc",
+    "macNotarized": false,
+    "macPackageMinimum": "14.0",
+    "macNativeLaunchVerified": false,
+    "macNativeNetworkVerified": false
+  }
+}
