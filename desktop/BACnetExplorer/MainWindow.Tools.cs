@@ -18,7 +18,7 @@ public partial class MainWindow
         var allocate = AllocateInstance.IsChecked == true;
         var type = Integer(CreationType, 0, 1023);
         if (!ConfirmAction("Create object", $"{(allocate ? $"Allocate an instance of {BacnetDisplay.ChoiceValue("object-type", type.ToString(System.Globalization.CultureInfo.InvariantCulture))}" : $"Create {BacnetDisplay.ObjectReference(id)}")}\nInitial properties:\n{InitialProperties.Text}"))
-            return;
+            throw new OperationDeclinedException();
         var result = await Engine.Call("create-object", new
         {
             device = peer.Key,
@@ -30,33 +30,43 @@ public partial class MainWindow
         });
         ManagementObject.Text = result.GetProperty("object").GetString()!;
         ManagementResult.Text = "Creation acknowledged · " + ManagementObject.Text;
-        await LoadInventory(peer, false);
+        await RefreshManagedObjects(peer);
     });
 
     private async void DeleteDeviceObject(object sender, RoutedEventArgs e) => await Run("Delete object", async () =>
     {
         var peer = CurrentPeer;
-        var id = ManagementObject.Text.Trim();
+        var id = ObjectLabels.Numeric(ManagementObject.Text);
+        var deletingInspected = inspectedObject?.Object == id && inspectedObject.Owner?.Key == peer.Key;
+        if (deletingInspected && !CanLeaveInspector())
+            throw new OperationDeclinedException();
         if (!ConfirmAction("Delete object", $"Permanently delete object {id} from this device."))
-            return;
+            throw new OperationDeclinedException();
         await Engine.Call("delete-object", new
         {
             device = peer.Key,
             @object = id,
             confirmed = true
         });
+        if (deletingInspected)
+        {
+            ResetObjectEditor();
+            ShowPropertyRows([]);
+            ObjectId.Text = ObjectLabels.Display(peer.Device);
+            SelectedDeviceTitle.Text = $"{peer.Caption} · {peer.Address}";
+        }
         ManagementResult.Text = "Deletion acknowledged · " + id;
-        await LoadInventory(peer, false);
+        await RefreshManagedObjects(peer);
     });
 
     private async void ControlCommunications(object sender, RoutedEventArgs e) => await Run("Communication control", async () =>
     {
-        var mode = CommunicationMode.SelectedIndex == 0 ? 0 : 2;
-        var minutes = Integer(CommunicationMinutes, 1, 65535);
-        if (!ConfirmAction("Communication control", $"{(mode == 0 ? "Enable communication" : "Disable initiation")} for {minutes} minutes."))
-            return;
         try
         {
+            var mode = CommunicationMode.SelectedIndex == 0 ? 0 : 2;
+            var minutes = Integer(CommunicationMinutes, 1, 65535);
+            if (!ConfirmAction("Communication control", $"{(mode == 0 ? "Enable communication" : "Disable initiation")} for {minutes} minutes."))
+                throw new OperationDeclinedException();
             await Engine.Call("communication-control", new
             {
                 device = CurrentPeer.Key,
@@ -74,9 +84,10 @@ public partial class MainWindow
     {
         var peer = CurrentPeer;
         var path = SavePath($"device-{peer.Instance}.json", "JSON|*.json");
-        if (path == null)
-            return;
-        var inventory = await LoadInventory(peer, false);
+        var inventory = await Engine.Call("object-list", new
+        {
+            device = peer.Key
+        });
         var ids = Decode<List<ObjectRow>>(inventory.GetProperty("objects"));
         var data = new List<System.Text.Json.Nodes.JsonNode?>();
         long bytes = 0;
@@ -115,7 +126,7 @@ public partial class MainWindow
     private async void ReadRouters(object sender, RoutedEventArgs e) => await Run("Discover routers", async () => Diagnostics.Text = Pretty(await Engine.Call("routers")));
     private async void InspectBbmd(object sender, RoutedEventArgs e) => await Run("Inspect BBMD", async () => Diagnostics.Text = Pretty(await Engine.Call("bbmd", new { target = Bbmd.Text.Trim().Length > 0 ? Bbmd.Text.Trim() : DiscoveryTarget.Text.Trim() })));
     private async void ReadTraffic(object sender, RoutedEventArgs e) => await Run("Received APDU metadata", async () => Diagnostics.Text = Pretty(await Engine.Call("traffic")));
-    private async void SaveDiagnostics(object sender, RoutedEventArgs e) => await Run("Save diagnostics", () => { var path = SavePath("diagnostics.json", "JSON|*.json"); if (path != null) SaveAtomic(path, Diagnostics.Text); return Task.CompletedTask; });
+    private async void SaveDiagnostics(object sender, RoutedEventArgs e) => await Run("Save diagnostics", () => { var path = SavePath("diagnostics.json", "JSON|*.json"); SaveAtomic(path, Diagnostics.Text); return Task.CompletedTask; });
     private static string Pretty(JsonElement result) => JsonSerializer.Serialize(WorkbenchExport.Diagnostic(result), WorkbenchExport.CamelCase);
 
     private async void AcknowledgeEvent(object sender, RoutedEventArgs e) => await Run("Acknowledge alarm", async () =>
@@ -126,7 +137,7 @@ public partial class MainWindow
         var source = AckSource.Text.Trim();
         var state = new uint[] { 2, 1, 0 }[transition];
         if (!ConfirmAction("Acknowledge alarm", $"Object {row.Object}\nTransition: {new[] { "TO_OFFNORMAL", "TO_FAULT", "TO_NORMAL" }[transition]}\nSource: {source}\nEvent timestamp: {row.Timestamps[transition]}"))
-            return;
+            throw new OperationDeclinedException();
         await Engine.Call("acknowledge", new
         {
             device = CurrentPeer.Key,
@@ -143,7 +154,7 @@ public partial class MainWindow
     private async void SynchronizeTime(object sender, RoutedEventArgs e) => await Run("UTC synchronization", async () =>
     {
         if (!ConfirmAction("Synchronize device time", $"Send current host UTC ({DateTime.UtcNow:O}) to this device. This is an unconfirmed service; no device acknowledgment will be available."))
-            return;
+            throw new OperationDeclinedException();
         Diagnostics.Text = Pretty(await Engine.Call("time-sync", new
         {
             device = CurrentPeer.Key,
@@ -153,12 +164,12 @@ public partial class MainWindow
     });
     private async void RestartDevice(object sender, RoutedEventArgs e) => await Run("Restart device", async () =>
     {
-        var state = RestartKind.SelectedIndex == 0 ? 1 : 0;
-        if (!ConfirmAction("Restart device", $"Request {(state == 1 ? "warm" : "cold")} restart. This can interrupt controls and communications."))
-            return;
-        var password = RestartPassword.Password;
         try
         {
+            var state = RestartKind.SelectedIndex == 0 ? 1 : 0;
+            if (!ConfirmAction("Restart device", $"Request {(state == 1 ? "warm" : "cold")} restart. This can interrupt controls and communications."))
+                throw new OperationDeclinedException();
+            var password = RestartPassword.Password;
             await Engine.Call("restart", new
             {
                 device = CurrentPeer.Key,
@@ -178,8 +189,6 @@ public partial class MainWindow
         var offset = (long)Integer(FileOffset, 0, int.MaxValue);
         var recordMode = RecordMode.IsChecked == true;
         var path = SavePath(recordMode ? "bacnet-records.json" : "bacnet-file.bin", recordMode ? "Base64 records JSON|*.json" : "Binary|*.bin|All files|*.*");
-        if (path == null)
-            return;
         using var stream = new MemoryStream();
         var records = new List<string>();
         long total = 0;
@@ -256,16 +265,16 @@ public partial class MainWindow
         }
         var dialog = new OpenFileDialog { Filter = recordMode ? "Base64 records JSON|*.json" : "All files|*.*" };
         if (dialog.ShowDialog(this) != true)
-            return;
+            throw new OperationDeclinedException();
         if (new FileInfo(dialog.FileName).Length > 16 * 1024 * 1024)
             throw new IOException("Upload exceeds 16 MiB.");
         var data = recordMode ? [] : File.ReadAllBytes(dialog.FileName);
         var records = recordMode ? JsonSerializer.Deserialize<List<string>>(ReadBounded(dialog.FileName)) ?? throw new InvalidDataException("Expected a JSON array of base64 records.") : [];
-        long total = recordMode ? records.Sum(r => (long)Convert.FromBase64String(r).Length) : data.Length;
-        if (total > 16 * 1024 * 1024 || records.Count > 65536)
+        long total = recordMode ? PropertyEditPolicy.RecordUploadSize(records) : data.Length;
+        if (total > 16 * 1024 * 1024)
             throw new IOException("Record input exceeds transfer limits.");
         if (!ConfirmAction("Upload file", $"Object {id}\nSource: {dialog.FileName}\nBytes: {total:N0}\nStart {(recordMode ? "record" : "byte")}: {offset}\nOverwrite at this offset. Existing data after the upload is retained. Multiple blocks are not atomic; cancellation or failure can leave a partial upload."))
-            return;
+            throw new OperationDeclinedException();
         var blockSize = Math.Clamp(peer.MaxApdu - 80, 32, 1024);
         long completed = 0;
         for (var position = 0; position < (recordMode ? records.Count : data.Length);)

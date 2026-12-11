@@ -13,6 +13,11 @@ public partial class MainWindow
     {
         var values = priorityDisplaySnapshot.ToArray();
         PriorityGrid.ItemsSource = values.Length == 0 ? null : new[] { values };
+        UpdatePrioritySummary();
+    }
+
+    private void UpdatePrioritySummary()
+    {
         WritePriorityButton.IsEnabled = priorityChanges.Count > 0;
         PriorityPendingSummary.Text = priorityChanges.Count == 0
             ? "No pending writes."
@@ -50,24 +55,32 @@ public partial class MainWindow
         editor.Text = value;
         priorityEditingValue = value;
         priorityEditingType = priorityValueType;
-        var original = value;
-        editor.TextChanged += (_, _) =>
-        {
-            var edited = editor.Text != original;
-            WritePriorityButton.IsEnabled = edited || priorityChanges.Count > 0;
-            if (edited)
-                PriorityPendingSummary.Text = $"Editing PV{slot} · click Write changes to send";
-            else if (priorityChanges.Count == 0)
-                PriorityPendingSummary.Text = "No pending writes.";
-        };
+        editor.TextChanged += PriorityTextChanged;
         editor.SelectAll();
+    }
+
+    private void PriorityTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is TextBox editor && editor.Text != priorityEditingValue && PriorityGrid.CurrentColumn is { } column)
+        {
+            WritePriorityButton.IsEnabled = true;
+            PriorityPendingSummary.Text = $"Editing PV{PriorityGrid.Columns.IndexOf(column) + 1} · click Write changes to send";
+        }
+        else
+            UpdatePrioritySummary();
     }
 
     private async void PriorityCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
         var slot = PriorityGrid.Columns.IndexOf(e.Column) + 1;
-        if (e.EditAction != DataGridEditAction.Commit || slot is < 1 or 6 or > 16 || e.EditingElement is not TextBox editor)
+        if (e.EditingElement is not TextBox editor)
             return;
+        editor.TextChanged -= PriorityTextChanged;
+        if (e.EditAction != DataGridEditAction.Commit || slot is < 1 or 6 or > 16)
+        {
+            UpdatePrioritySummary();
+            return;
+        }
         e.Cancel = true;
         if (priorityPeer == null)
             return;
@@ -113,7 +126,7 @@ public partial class MainWindow
                 PropertyEditPolicy.ValidatePriority(slot);
             var preview = string.Join("\n", changes.Select(c => $"PV{c.Key}: {c.Value.Type} {c.Value.Value}"));
             if (changes.Length > 1 && !await ConfirmPriority(peer, id, preview + "\nEach priority is an independent write."))
-                return;
+                throw new OperationDeclinedException();
             string? failure = null;
             foreach (var (slot, change) in changes)
             {
@@ -174,7 +187,7 @@ public partial class MainWindow
         if (slots.Length == 0)
             return;
         if (slots.Length > 1 && !await ConfirmPriority(peer, id, $"Write NULL at {(slots.Length == 15 ? "all fifteen operator priorities (PV6 is reserved)" : $"PV{slots[0]}")}.\nThe device chooses its resulting value from the remaining commands and RD. Each slot is an independent request."))
-            return;
+            throw new OperationDeclinedException();
         foreach (var slot in slots)
             priorityChanges.Remove(slot);
         var released = 0;

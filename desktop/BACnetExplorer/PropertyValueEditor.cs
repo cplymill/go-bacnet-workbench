@@ -88,6 +88,7 @@ public static class PropertyValueEditor
         _ when row.Type == "time" => "Enter HH:mm:ss.ff, such as 08:30:00.00. A component can be * when unspecified.",
         _ when row.Type == "bit-string" => "Select the flags that should be enabled.",
         _ when IPv4(row) => "Enter an IPv4 address, for example 192.168.1.20.",
+        _ when row.Type == "octet-string" => "Enter two hexadecimal digits per byte, for example FF007A.",
         _ when row.Type == "object-identifier" => "Enter an object reference such as BI:6 or AV:1.",
         _ when row.Type == "character-string" => "Enter plain text. Quotes are not needed.",
         _ => "Edit the value, then Save change. The device validates the request."
@@ -128,6 +129,8 @@ public static class PropertyValueEditor
                 throw new InvalidOperationException("Enter a valid IPv4 address.");
             return Convert.ToHexString(address.GetAddressBytes()).ToLowerInvariant();
         }
+        if (row.Type == "octet-string" && (text.Length % 2 != 0 || !text.All(char.IsAsciiHexDigit)))
+            throw new InvalidOperationException("Enter two hexadecimal digits per byte, for example FF007A. Use only 0–9 and A–F.");
         if (row.Type == "unsigned" && !ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out _))
             throw new InvalidOperationException("Enter a non-negative whole number.");
         if (row.Type == "signed" && !long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))

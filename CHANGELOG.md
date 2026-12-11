@@ -5,6 +5,29 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-11
+
+- Give Mac grid values more room and show full text on hover.
+- Show weekdays by name in compound date-time previews. Explain invalid
+  hexadecimal input and identify the failing Base64 record before upload.
+- Fix Mac object refresh after rediscovery and keep routed devices in the tree.
+- Require explicit confirmation before joining an MS/TP trunk on Windows,
+  matching the Mac prompt. Record declined connections as canceled.
+- Report canceled file pickers in Activity and open the visual editor for
+  successfully read empty Calendar and Schedule exception lists.
+- Preserve the engine's final reply if it exits immediately after responding.
+- Keep surviving Explorer selections after creating or deleting objects. Count
+  only successful observations and limit the Logs filter to log objects.
+- Record declined commands as canceled, clear device passwords on cancellation,
+  and explain invalid array indices and discovery limits in plain language.
+- Keep Windows priority writes and releases on the selected slot after column
+  reordering. Canceling an edit now restores the pending summary on both desktops.
+- Preserve Explorer observations through database export and object management,
+  and stop polling when the last watch is removed.
+- Show numeric Calendar weekdays and odd/even months by name, validate schedule
+  times after column reordering, and hide the property error column when empty.
+  See the [desktop release notes](docs/releases/desktop-parity.md).
+
 ## [0.2.28] - 2026-12-11
 
 - On macOS, show Local Network guidance when a UDP send reports an unreachable

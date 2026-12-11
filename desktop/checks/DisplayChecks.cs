@@ -17,6 +17,17 @@ internal static class DisplayChecks
                 Raw = "910c"
             };
 
+        var logs = Enumerable.Range(0, 1024).Where(type => ObjectLabels.MatchesCategory($"{type}:1", "log"));
+        Check(logs.SequenceEqual([20, 25, 27]), "Logs must include only Trend Log, Event Log and Trend Log Multiple.");
+        Check(ObjectLabels.MatchesCategory("46:1", "analog") && ObjectLabels.MatchesCategory("55:1", "binary")
+            && ObjectLabels.MatchesCategory("1023:1", ""), "A type filter excluded a matching object.");
+
+        var dateTime = Row("present-value", "raw", "", "44:1");
+        dateTime.ArrayTypes = ["date", "time"];
+        dateTime.ArrayValues = ["2026-12-13|7", "16:31:00.00"];
+        Check(dateTime.DisplayValue.Contains("Sunday") && dateTime.ArrayValues[0] == "2026-12-13|7",
+            "Date-time preview lost the weekday or changed the editable date.");
+
         var reliability = Row("reliability", "enumerated", "enumerated:12");
         Check(reliability.DisplayValue == "Communication Failure (12)", "Reliability code 12 is unnamed.");
         Check(Row("reliability", "enumerated", "enumerated:11").DisplayValue == "Unknown reliability code 11",
@@ -77,6 +88,11 @@ internal static class DisplayChecks
         Check(WorkbenchExport.Diagnostic(range.RootElement)!["displayFlags"]!.GetValue<string>() == "Includes first item · More items available", "ReadRange flags are unclear.");
         Check(new ActivityRow("", "", "", "remote BACnet Reject reason 9 (invoke 3)").DisplayResult.Contains("Unrecognized service (9)", StringComparison.Ordinal),
             "Activity did not name a rejection.");
+        var decodedRule = new CalendarRule { Kind = "week", Month = "13", Week = "1", Weekday = "1" };
+        Check(decodedRule.Summary == "Odd months · Days 1–7 (1) · Monday" && decodedRule.Weekday == "1",
+            "Calendar readback lost the weekday label or changed the wire value.");
+        Check(new CalendarRule { Kind = "date", Weekday = "7" }.Summary.EndsWith("Sunday", StringComparison.Ordinal),
+            "Calendar weekday 7 must wrap to Sunday.");
         Check(new CalendarRule { Kind = "week", Month = "2", Week = "6", Weekday = "Mon" }.Summary == "February (2) · Last 7 days (6) · Monday", "Calendar rule uses numeric codes alone.");
         Check(new ScheduleEntry { Type = "enumerated", Value = "7" }.Label == "Choice 7", "Unknown schedule choice is unlabeled.");
         Console.WriteLine("PASS: BACnet labels resolve known values, flags and errors while preserving raw values in editors and saved/exported files.");

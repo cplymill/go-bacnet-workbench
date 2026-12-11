@@ -87,7 +87,7 @@ internal static class BacnetDisplay
         if (row.ArrayValues.Length > 0)
         {
             var shown = string.Join("; ", row.ArrayValues.Take(3).Select((value, index) =>
-                Scalar(row, value, index < row.ArrayTypes.Length ? row.ArrayTypes[index] : "", context)));
+                Scalar(row, value, index < row.ArrayTypes.Length ? row.ArrayTypes[index] : "", context, value)));
             return $"{row.ArrayValues.Length} items · {shown}" + (row.ArrayValues.Length > 3 ? " · …" : "");
         }
         if (row.Property == "object-identifier" && row.Type == "object-identifier")

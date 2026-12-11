@@ -244,7 +244,7 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     {
         if (e.EditAction != DataGridEditAction.Commit)
             return;
-        if (e.Column.DisplayIndex == 0 && e.EditingElement is TextBox editor)
+        if (sender is DataGrid grid && e.Column == grid.Columns[0] && e.EditingElement is TextBox editor)
         {
             try
             {

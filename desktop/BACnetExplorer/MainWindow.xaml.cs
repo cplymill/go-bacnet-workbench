@@ -26,6 +26,10 @@ public partial class MainWindow : Window
     private List<Difference> differences = [];
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private Peer? selectedPeer;
+    private sealed class OperationDeclinedException : OperationCanceledException
+    {
+    }
+
     private bool connected, busy, polling, closing, dirty, cancelRequested;
     private bool discovering;
     private bool loadingNames;
@@ -63,6 +67,8 @@ public partial class MainWindow : Window
         ObjectGrid.ItemsSource = objects;
         PropertyGrid.ItemsSource = properties;
         WatchGrid.ItemsSource = watches;
+        watches.CollectionChanged += (_, _) => UpdateWatchActions();
+        UpdateWatchActions();
         ActivityGrid.ItemsSource = activity;
         timer.Tick += TimerTick;
         Loaded += async (_, _) => await Run("Initialize", async () =>
@@ -120,7 +126,12 @@ public partial class MainWindow : Window
                 await monitoring.Task;
             }
             await action();
-            Log(operation, selectedPeer?.Caption ?? "Desktop", "Completed");
+            Log(operation, selectedPeer?.Caption ?? "Desktop", cancelRequested ? "Canceled" : "Completed");
+        }
+        catch (OperationDeclinedException)
+        {
+            Status.Text = operation + " canceled.";
+            Log(operation, selectedPeer?.Caption ?? "Desktop", "Canceled");
         }
         catch (Exception ex)
         {
@@ -159,7 +170,15 @@ public partial class MainWindow : Window
             throw new InvalidDataException($"{box.Name} must be {low}..{high}.");
         return value;
     }
-    private uint? IndexValue => string.IsNullOrWhiteSpace(ArrayIndex.Text) ? null : uint.Parse(ArrayIndex.Text, CultureInfo.InvariantCulture);
+    private static uint? OptionalNumber(string? text, string label, uint maximum)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        if (!uint.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value > maximum)
+            throw new InvalidDataException($"{label} must be a whole number from 0 to {maximum}, or blank.");
+        return value;
+    }
+    private uint? IndexValue => OptionalNumber(ArrayIndex.Text, "Array index", uint.MaxValue);
     private static string ComboValue(ComboBox box) => box.SelectedItem is ComboBoxItem item ? item.Content.ToString()! : box.Text;
     private ConnectionProfile Profile() => new()
     {
@@ -173,7 +192,6 @@ public partial class MainWindow : Window
         Network = (ushort)Integer(Network, 0, 65534),
         TimeoutMs = Integer(Timeout, 100, 30000),
         Retries = Integer(Retries, 0, 5),
-        ConfirmJoin = Transport.SelectedIndex == 1,
         Bbmd = Transport.SelectedIndex == 0 ? Bbmd.Text.Trim() : "",
         Ttl = Transport.SelectedIndex == 0 ? (ushort)Integer(ForeignTtl, 30, 3600) : (ushort)120,
         Ipv6Bind = Ipv6Bind.Text.Trim(),
@@ -221,14 +239,20 @@ public partial class MainWindow : Window
     private async Task ConnectAndDiscover()
     {
         if (!CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (engine == null || !engine.IsAvailable)
         {
             if (engine != null)
                 await engine.DisposeAsync();
             engine = new EngineClient();
         }
-        var result = await Engine.Call("connect", Profile());
+        var profile = Profile();
+        if (profile.Transport == "mstp" && MessageBox.Show(this,
+            $"Open {profile.Serial} at {profile.Baud} baud as manager MAC {profile.Mac}? Confirm the network, unused MAC and exclusive serial ownership before joining.",
+            "Join MS/TP trunk", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            throw new OperationDeclinedException();
+        profile.ConfirmJoin = profile.Transport == "mstp";
+        var result = await Engine.Call("connect", profile);
         peers.Clear();
         treeRoots.Clear();
         SetConnectionState(true);
@@ -250,7 +274,7 @@ public partial class MainWindow : Window
     private async Task DisconnectSession()
     {
         if (!CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (connected)
         {
             await CancelAllSubscriptions();
@@ -328,8 +352,10 @@ public partial class MainWindow : Window
     {
         if (!connected)
             throw new InvalidOperationException("Connect first.");
-        uint? low = string.IsNullOrWhiteSpace(LowLimit.Text) ? null : uint.Parse(LowLimit.Text, CultureInfo.InvariantCulture);
-        uint? high = string.IsNullOrWhiteSpace(HighLimit.Text) ? null : uint.Parse(HighLimit.Text, CultureInfo.InvariantCulture);
+        var low = OptionalNumber(LowLimit.Text, "Low device limit", 4_194_303);
+        var high = OptionalNumber(HighLimit.Text, "High device limit", 4_194_303);
+        if (low > high)
+            throw new InvalidDataException("Low device limit must be less than or equal to the high device limit.");
         discovering = true;
         DeviceList.IsEnabled = true;
         DisconnectButton.IsEnabled = true;
@@ -502,7 +528,7 @@ public partial class MainWindow : Window
                 }
                 if (item != null && row.Error.Length == 0 && row.Property == "present-value")
                     item.Value = row.Value;
-                if (row.Property == "object-name")
+                if (row.Property == "object-name" && row.Error.Length == 0)
                     received++;
             }
             InventorySummary.Text = $"{lookup.Count} objects · names {Math.Min(received, lookup.Count)} / {lookup.Count}";
@@ -552,6 +578,35 @@ public partial class MainWindow : Window
             Status.Text = InventorySummary.Text;
             NavigationSummary.Text = $"{update.GetProperty("completed")} / {update.GetProperty("total")} objects · {peer.Address}";
         }, DispatcherPriority.Background).Task);
+        ApplyInventory(peer, result, enrich);
+        return result;
+    }
+
+    private async Task RefreshManagedObjects(Peer peer)
+    {
+        // Reconcile the completed list with the existing rows. Streaming a new
+        // list into an empty sidebar loses observations on unrelated objects.
+        var result = await Engine.Call("object-list", new
+        {
+            device = peer.Key
+        });
+        var selected = ObjectGrid.SelectedItems.OfType<ObjectRow>().ToArray();
+        restoringObjectSelection = true;
+        try
+        {
+            ApplyInventory(peer, result, false);
+            if (selected.Length == 0)
+                return;
+            var visible = CollectionViewSource.GetDefaultView(objects).OfType<ObjectRow>().ToHashSet();
+            foreach (var row in selected)
+                if (visible.Contains(row) && !ObjectGrid.SelectedItems.Contains(row))
+                    ObjectGrid.SelectedItems.Add(row);
+        }
+        finally { restoringObjectSelection = false; }
+    }
+
+    private void ApplyInventory(Peer peer, JsonElement result, bool enrich)
+    {
         var items = Decode<List<ObjectRow>>(result.GetProperty("objects"));
         var rows = result.TryGetProperty("enrichment", out var enriched) ? Rows(enriched) : [];
         // Index once instead of scanning all property results three times per
@@ -566,7 +621,7 @@ public partial class MainWindow : Window
             var item = existing.GetValueOrDefault(incoming.Object) ?? incoming;
             if (enrich)
             {
-                string Field(string name) => fields.TryGetValue((item.Object, name), out var row) ? row.Result : "";
+                string Field(string name) => fields.TryGetValue((item.Object, name), out var row) && row.Error.Length == 0 ? row.Value : "";
                 item.Name = Field("object-name");
                 item.Value = Field("present-value");
                 item.Units = Field("units");
@@ -599,7 +654,6 @@ public partial class MainWindow : Window
         if (result.TryGetProperty("enrichmentError", out var error))
             InventorySummary.Text += " · INCOMPLETE: " + error.GetString();
         Status.Text = InventorySummary.Text;
-        return result;
     }
 
     private async void RefreshInventory(object sender, RoutedEventArgs e) => await Run("Read object list", async () => { await LoadInventory(CurrentPeer, false); await ReadObjectNames(CurrentPeer); });
@@ -772,7 +826,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var result = await Engine.Call("properties", new
@@ -883,6 +937,7 @@ public partial class MainWindow : Window
             && snapshot.All(row => row.Identity != previous.Identity))
             snapshot.Add(previous);
         PropertyEditPolicy.Apply(snapshot);
+        PropertyErrorColumn.Visibility = snapshot.Any(row => row.Error.Length > 0) ? Visibility.Visible : Visibility.Collapsed;
         PropertyChangeColumn.Visibility = snapshot.Any(row => row.CanEdit) ? Visibility.Visible : Visibility.Collapsed;
         replacingPropertyRows = true;
         try
@@ -931,7 +986,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var retained = properties.Where(row => row.Device == peer.Key && row.Object == id).ToList();
@@ -993,7 +1048,7 @@ public partial class MainWindow : Window
         if (property == "object-identifier" && priorityChanges.Count > 0)
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var targetTypes = new Dictionary<string, string>();
@@ -1038,7 +1093,7 @@ public partial class MainWindow : Window
         var targets = string.Join("\n", ids.Take(20).Select(id => $"{ObjectLabels.Display(id)}: {targetRows[id].DisplayValue} → {(relinquish ? "Relinquish" : shownValue)}"));
         var preview = $"{peer.Caption} at {peer.Address}\nRoute: {peer.Route}\nProperty: {firstTarget.DisplayName}\n\n{targets}\n\nPriority: {(priority == 0 ? "none" : priority)}\n\n{ids.Count} independent write(s). A timeout can leave an uncertain outcome. Save this change?";
         if (ids.Count > 1 && MessageBox.Show(this, preview, "Confirm bulk BACnet write", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-            return;
+            throw new OperationDeclinedException();
         var succeeded = 0;
         foreach (var id in ids)
         {
@@ -1093,9 +1148,25 @@ public partial class MainWindow : Window
         watches.Add(watch);
         dirty = true;
     }
+    private void UpdateWatchActions()
+    {
+        MonitorButton.IsEnabled = PollNowButton.IsEnabled = watches.Count > 0;
+        if (watches.Count == 0)
+        {
+            polling = false;
+            MonitorButton.Content = "Start polling";
+        }
+    }
+
     private async void WatchObjects(object sender, RoutedEventArgs e) => await Run("Add watches", async () =>
     {
-        foreach (var item in ObjectGrid.SelectedItems.Cast<ObjectRow>().ToList())
+        var selected = ObjectGrid.SelectedItems.Cast<ObjectRow>().Where(item => !item.Object.StartsWith("8:", StringComparison.Ordinal)).ToList();
+        if (selected.Count == 0)
+        {
+            Status.Text = "Select a point in Explorer to watch its present value.";
+            return;
+        }
+        foreach (var item in selected)
             await AddWatch(CurrentPeer, item.Object, "present-value", null);
         Status.Text = $"{watches.Count} watches configured.";
     });
@@ -1120,7 +1191,8 @@ public partial class MainWindow : Window
     {
         if (!connected)
             throw new InvalidOperationException("Connect first.");
-        _ = Integer(PollInterval, 1, 3600);
+        if (!polling)
+            _ = Integer(PollInterval, 1, 3600);
         polling = !polling;
         nextPoll = DateTimeOffset.MinValue;
         MonitorButton.Content = polling ? "Stop polling" : "Start polling";
@@ -1365,7 +1437,7 @@ public partial class MainWindow : Window
             return;
         var query = ObjectFilter.Text.Trim();
         var type = (ObjectTypeFilter?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
-        CollectionViewSource.GetDefaultView(objects).Filter = item => item is ObjectRow row && row.Kind.Contains(type, StringComparison.OrdinalIgnoreCase) && $"{row.ObjectLabel} {row.Object} {row.Name} {row.Kind} {row.Value}".Contains(query, StringComparison.OrdinalIgnoreCase);
+        CollectionViewSource.GetDefaultView(objects).Filter = item => item is ObjectRow row && ObjectLabels.MatchesCategory(row.Object, type) && $"{row.ObjectLabel} {row.Object} {row.Name} {row.Kind} {row.Value}".Contains(query, StringComparison.OrdinalIgnoreCase);
     }
     private void RefreshObjectSearch()
     {
@@ -1396,17 +1468,15 @@ public partial class MainWindow : Window
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
-    private static string? SavePath(string name, string filter)
+    private static string SavePath(string name, string filter)
     {
         var dialog = new SaveFileDialog { FileName = name, Filter = filter, AddExtension = true };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowDialog() == true ? dialog.FileName : throw new OperationDeclinedException();
     }
     private bool DiscardChanges() => !dirty || MessageBox.Show(this, "The workspace has unsaved configuration, watches or a baseline. Discard these changes?", "Unsaved workspace", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     private async void SaveWorkspace(object sender, RoutedEventArgs e) => await Run("Save workspace", () =>
     {
         var path = SavePath(workspacePath ?? "workspace.bacnet.json", "BACnet workspace|*.bacnet.json");
-        if (path == null)
-            return Task.CompletedTask;
         var workspace = new Workspace { Connection = Profile(), Watches = watches.Select(w => new Watch { Device = w.Device, Caption = w.Caption, Object = w.Object, Property = w.Property, Index = w.Index }).ToList(), Baseline = baseline };
         workspace.Connection.ConfirmJoin = false;
         SaveAtomic(path, WorkbenchExport.SaveDocument(workspace, workspace.Baseline));
@@ -1420,10 +1490,10 @@ public partial class MainWindow : Window
         if (connected)
             throw new InvalidOperationException("Disconnect before loading a workspace.");
         if (!DiscardChanges())
-            return;
+            throw new OperationDeclinedException();
         var dialog = new OpenFileDialog { Filter = "BACnet workspace|*.bacnet.json|JSON|*.json" };
         if (dialog.ShowDialog(this) != true)
-            return;
+            throw new OperationDeclinedException();
         var workspace = JsonSerializer.Deserialize<Workspace>(ReadBounded(dialog.FileName), EngineClient.Json) ?? throw new InvalidDataException("Invalid workspace.");
         if (workspace.Version != 1 || workspace.Watches == null || workspace.Connection == null || workspace.Baseline == null || workspace.Watches.Count > 64 || workspace.Baseline.Count > Snapshot.MaximumObservations)
             throw new InvalidDataException("Workspace version or limits are invalid.");
@@ -1454,12 +1524,12 @@ public partial class MainWindow : Window
         dirty = false;
         Status.Text = "Workspace loaded offline. Connect and rediscover to refresh bindings.";
     });
-    private async void SaveBaseline(object sender, RoutedEventArgs e) => await Run("Save baseline", () => { var path = SavePath("baseline.json", "JSON|*.json"); if (path != null) SaveAtomic(path, WorkbenchExport.SaveDocument(baseline, baseline)); return Task.CompletedTask; });
+    private async void SaveBaseline(object sender, RoutedEventArgs e) => await Run("Save baseline", () => { var path = SavePath("baseline.json", "JSON|*.json"); SaveAtomic(path, WorkbenchExport.SaveDocument(baseline, baseline)); return Task.CompletedTask; });
     private async void LoadBaseline(object sender, RoutedEventArgs e) => await Run("Load baseline", () =>
     {
         var dialog = new OpenFileDialog { Filter = "JSON|*.json" };
         if (dialog.ShowDialog(this) != true)
-            return Task.CompletedTask;
+            throw new OperationDeclinedException();
         var rows = JsonSerializer.Deserialize<List<PropertyRow>>(ReadBounded(dialog.FileName), EngineClient.Json) ?? throw new InvalidDataException("Invalid baseline.");
         Snapshot.Validate(rows);
         baseline = rows;
@@ -1477,8 +1547,6 @@ public partial class MainWindow : Window
     private static void ExportCsv(string name, IEnumerable<IEnumerable<object?>> rows)
     {
         var path = SavePath(name, "CSV|*.csv");
-        if (path == null)
-            return;
         SaveAtomic(path, string.Join("\r\n", rows.Select(row => string.Join(",", row.Select(CsvCell)))) + "\r\n");
     }
     private async void ExportProperties(object sender, RoutedEventArgs e) => await Run("Export properties", () => { ExportCsv("properties.csv", new[] { new object?[] { "Device", "Object", "Property", "Index", "Value", "Type", "Error", "Raw", "Observed UTC", "Readable value", "Readable error", "Object description", "Property name" } }.Concat(properties.Select(r => new object?[] { r.Device, r.Object, r.Property, r.Index, r.Value, r.Type, r.Error, r.Raw, r.At.ToString("O"), r.DisplayValue, r.DisplayError, BacnetDisplay.ObjectReference(r.Object), r.DisplayName }))); return Task.CompletedTask; });

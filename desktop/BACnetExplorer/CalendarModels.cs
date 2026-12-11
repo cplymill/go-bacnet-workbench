@@ -46,8 +46,8 @@ public sealed class CalendarRule : INotifyPropertyChanged
             : month switch
             {
                 "*" => "Any month",
-                "odd" => "Odd months",
-                "even" => "Even months",
+                "13" or "odd" => "Odd months",
+                "14" or "even" => "Even months",
                 _ => $"Month {month}"
             };
 
@@ -66,9 +66,16 @@ public sealed class CalendarRule : INotifyPropertyChanged
         _ => $"Week code {week}"
     };
 
-    private static string WeekdayName(string weekday) => weekday == "*" ? "Any weekday" :
-        System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.DayNames.FirstOrDefault(
-            day => weekday.Length > 0 && day.StartsWith(weekday, StringComparison.OrdinalIgnoreCase)) ?? weekday;
+    private static string WeekdayName(string weekday)
+    {
+        if (weekday == "*")
+            return "Any weekday";
+        var names = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.DayNames;
+        // BACnet numbers Monday through Sunday from 1 to 7.
+        if (int.TryParse(weekday, out var number) && number is >= 1 and <= 7)
+            return names[number % 7];
+        return names.FirstOrDefault(day => weekday.Length > 0 && day.StartsWith(weekday, StringComparison.OrdinalIgnoreCase)) ?? weekday;
+    }
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Set(ref string field, string value, [CallerMemberName] string? property = null)
     {
