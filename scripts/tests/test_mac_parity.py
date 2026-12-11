@@ -19,4 +19,7 @@ class MacParityTests(unittest.TestCase):
             with self.subTest(view=name):
                 windows = navigation(DESKTOP / "BACnetExplorer" / (name + ".xaml"))
                 mac = navigation(DESKTOP / "CrossPlatform" / (name + ".axaml"))
+                if name == "OperationAlert":
+                    # macOS can initially reject UDP while its Local Network prompt is open.
+                    windows[1][("RetryRead", "Retry read")] += 1
                 self.assertEqual(windows, mac)

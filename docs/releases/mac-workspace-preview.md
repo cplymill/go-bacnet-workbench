@@ -36,10 +36,26 @@ loopback, read its object list and present value, commanded a synthetic point at
 priority 8, received its change-of-value notification, unsubscribed, read the change
 back, relinquished the point, and verified the fallback value.
 
+A populated eight-page audit exercised actual Mac controls with a synthetic
+engine, including bulk writes, reserved priorities, COV, polling, baseline
+differences, event acknowledgment, object management, stream and record
+transfers, diagnostics and exports. It also exercised schedule exceptions,
+effective dates, calendar ranges and workspace reload. The harness supplied
+temporary file paths to the picker interface. Windows WPF ran a separate
+eight-page audit. On one authorized live IPv4 controller, both engines read
+the Device name and returned 22 Device properties without errors. The running
+Mac app confirmed the same count using **Refresh properties**.
+
+macOS can reject the first UDP request while its Local Network prompt is open.
+Workbench now explains that error and offers **Retry read** on supported
+read-only actions. Finish the system prompt first. The original socket error
+is available under **Technical details**. On the priority bar, **Relinquish
+selected** requires a selected cell. Moving a column preserves its slot number.
+
 Windows v0.2.27 supplied the eight-page visual reference and separate simulator
 results. Native rendering, text metrics, system dialogs, and display sizes vary
-between WPF and Avalonia. Intel macOS, physical transports and controllers,
-and a complete interactive comparison of every control remain unverified.
+between WPF and Avalonia. Intel macOS, physical MS/TP, IPv6 and BACnet/SC sessions, keyboard-only
+coverage and a pixel-for-pixel comparison remain unverified.
 
 To reproduce the page renders, run the checks project with
 `--render-pages <directory>` for a fixed 1530 × 850 client or

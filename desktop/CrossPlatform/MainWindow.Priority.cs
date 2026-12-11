@@ -36,8 +36,9 @@ public partial class MainWindow
     {
         if (e.EditingElement is not TextBox editor)
             return;
-        var value = prioritySnapshot.ElementAtOrDefault(e.Column.DisplayIndex) ?? editor.Text ?? "";
-        if (priorityChanges.TryGetValue(e.Column.DisplayIndex + 1, out var pending))
+        var slot = PriorityGrid.Columns.IndexOf(e.Column) + 1;
+        var value = prioritySnapshot.ElementAtOrDefault(slot - 1) ?? editor.Text ?? "";
+        if (priorityChanges.TryGetValue(slot, out var pending))
         {
             editor.Text = pending.Value;
             priorityEditingValue = pending.Value;
@@ -50,7 +51,6 @@ public partial class MainWindow
         priorityEditingValue = value;
         priorityEditingType = priorityValueType;
         var original = value;
-        var slot = e.Column.DisplayIndex + 1;
         editor.TextChanged += (_, _) =>
         {
             var edited = editor.Text != original;
@@ -65,12 +65,12 @@ public partial class MainWindow
 
     private async void PriorityCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
-        if (e.EditAction != DataGridEditAction.Commit || e.Column.DisplayIndex >= 16 || e.EditingElement is not TextBox editor)
+        var slot = PriorityGrid.Columns.IndexOf(e.Column) + 1;
+        if (e.EditAction != DataGridEditAction.Commit || slot is < 1 or 6 or > 16 || e.EditingElement is not TextBox editor)
             return;
         e.Cancel = true;
         if (priorityPeer == null)
             return;
-        var slot = e.Column.DisplayIndex + 1;
         var value = editor.Text ?? "";
         var type = priorityValueType;
         if (type.Length == 0 || type == "null")
@@ -150,7 +150,7 @@ public partial class MainWindow
 
     private async void RelinquishPriority(object? sender, RoutedEventArgs e)
     {
-        var slot = PriorityGrid.CurrentColumn?.DisplayIndex ?? -1;
+        var slot = PriorityGrid.SelectedItem != null && PriorityGrid.CurrentColumn is { } column ? PriorityGrid.Columns.IndexOf(column) : -1;
         if (slot == 5)
         {
             Status.Text = "PV6 is reserved for device timing and cannot be relinquished by this tool.";

@@ -55,8 +55,10 @@ public partial class MainWindow : Window
                 UpdatePresentValueActions();
         };
         Title = "Go BACnet Workbench " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        var timingHeader = new TextBlock { Text = "PV6" };
+        ToolTip.SetTip(timingHeader, "Reserved for device minimum on/off timing; operator writes disabled");
         for (var slot = 0; slot < 17; slot++)
-            PriorityGrid.Columns.Add(new DataGridTextColumn { Header = slot < 16 ? $"PV{slot + 1}" : "RD", Binding = new Binding($"[{slot}]"), IsReadOnly = slot is 5 or 16, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 55 });
+            PriorityGrid.Columns.Add(new DataGridTextColumn { Header = slot == 5 ? timingHeader : slot < 16 ? $"PV{slot + 1}" : "RD", Binding = new Binding($"[{slot}]"), IsReadOnly = slot is 5 or 16, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 55 });
         ScUuid.Text = Guid.NewGuid().ToString("N");
         var randomMac = System.Security.Cryptography.RandomNumberGenerator.GetBytes(6);
         randomMac[0] = 2;
@@ -102,7 +104,11 @@ public partial class MainWindow : Window
         });
     }
 
-    private async Task Run(string operation, Func<Task> action)
+    private Task Run(string operation, Func<Task> action) => RunOperation(operation, action, null);
+
+    private Task RunRead(string operation, Func<Task> read) => RunOperation(operation, read, read);
+
+    private async Task RunOperation(string operation, Func<Task> action, Func<Task>? retryRead)
     {
         if (busy || closing || objectEditor?.IsBusy == true)
             return;
@@ -118,29 +124,44 @@ public partial class MainWindow : Window
         Status.Text = operation + "…";
         try
         {
-            // A foreground action owns the UI immediately. Let the current
-            // background exchange finish; interrupt a pending read-only poll.
-            if (monitorDone is { } monitoring)
+            while (true)
             {
-                // Only interrupt read-only watch polling. Subscription renewal
-                // drains normally, and a foreground write is never auto-canceled.
-                if (monitorReading)
-                    await Engine.Call("cancel");
-                await monitoring.Task;
-            }
-            await action();
-            Log(operation, selectedPeer?.Caption ?? "Desktop", "Completed");
-        }
-        catch (Exception ex)
-        {
-            Status.Text = operation + ": " + ex.Message;
-            Log(operation, selectedPeer?.Caption ?? "Desktop", ex.Message + "\n\n" + OperationAlert.Details(operation, ex));
-            if (engine is { IsAvailable: false })
-                MarkEngineUnavailable(ex.Message);
-            if (!cancelRequested && !closing && IsVisible)
-            {
-                var target = selectedPeer == null ? "" : $"{selectedPeer.Caption} at {selectedPeer.Address} · Route {selectedPeer.Route}";
-                await new OperationAlert(operation, ex, target).ShowDialog(this);
+                try
+                {
+                    // A foreground action owns the UI immediately. Let the current
+                    // background exchange finish; interrupt a pending read-only poll.
+                    if (monitorDone is { } monitoring)
+                    {
+                        // Only interrupt read-only watch polling. Subscription renewal
+                        // drains normally, and a foreground write is never auto-canceled.
+                        if (monitorReading)
+                            await Engine.Call("cancel");
+                        await monitoring.Task;
+                    }
+                    await action();
+                    Log(operation, selectedPeer?.Caption ?? "Desktop", "Completed");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Status.Text = operation + ": " + ex.Message;
+                    Log(operation, selectedPeer?.Caption ?? "Desktop", ex.Message + "\n\n" + OperationAlert.Details(operation, ex));
+                    if (engine is { IsAvailable: false })
+                        MarkEngineUnavailable(ex.Message);
+                    if (!cancelRequested && !closing && IsVisible)
+                    {
+                        var target = selectedPeer == null ? "" : $"{selectedPeer.Caption} at {selectedPeer.Address} · Route {selectedPeer.Route}";
+                        var alert = new OperationAlert(operation, ex, target);
+                        alert.OfferReadRetry(retryRead != null && connected);
+                        if (await alert.ShowDialog<bool>(this) && retryRead != null && !cancelRequested && !closing)
+                        {
+                            action = retryRead;
+                            Status.Text = operation + "…";
+                            continue;
+                        }
+                    }
+                    break;
+                }
             }
         }
         finally
@@ -225,7 +246,7 @@ public partial class MainWindow : Window
         VerifyServerName.IsChecked = profile.VerifyServerName;
     }
 
-    private async void Connect(object? sender, RoutedEventArgs e) => await Run("Connect", ConnectAndDiscover);
+    private async void Connect(object? sender, RoutedEventArgs e) => await RunOperation("Connect", ConnectAndDiscover, DiscoverDevices);
 
     private async Task ConnectAndDiscover()
     {
@@ -329,13 +350,13 @@ public partial class MainWindow : Window
     {
         if (!connected)
         {
-            await Run("Connect", ConnectAndDiscover);
+            await RunOperation("Connect", ConnectAndDiscover, DiscoverDevices);
             return;
         }
 
         await InterruptBackgroundRead();
         if (connected)
-            await Run("Discover", DiscoverDevices);
+            await RunRead("Discover", DiscoverDevices);
     }
     private async Task DiscoverDevices()
     {
@@ -457,7 +478,7 @@ public partial class MainWindow : Window
         }
         finally { replacingPropertyRows = false; }
         objects.Clear();
-        await Run("Read device", async () =>
+        await RunRead("Read device", async () =>
         {
             ObjectId.Text = ObjectLabels.Display(peer.Device);
             if (!peer.ObjectsLoaded)
@@ -616,8 +637,8 @@ public partial class MainWindow : Window
         return result;
     }
 
-    private async void RefreshInventory(object? sender, RoutedEventArgs e) => await Run("Read object list", async () => { await LoadInventory(CurrentPeer, false); await ReadObjectNames(CurrentPeer); });
-    private async void ReadObjectValues(object? sender, RoutedEventArgs e) => await Run("Read names & values", async () => await LoadInventory(CurrentPeer));
+    private async void RefreshInventory(object? sender, RoutedEventArgs e) => await RunRead("Read object list", async () => { await LoadInventory(CurrentPeer, false); await ReadObjectNames(CurrentPeer); });
+    private async void ReadObjectValues(object? sender, RoutedEventArgs e) => await RunRead("Read names & values", async () => await LoadInventory(CurrentPeer));
     private async void ObjectSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (restoringObjectSelection || ObjectGrid.SelectedItem is not ObjectRow item)
@@ -702,7 +723,7 @@ public partial class MainWindow : Window
         else
             Status.Text = "Select a Schedule or Calendar to open its editor.";
     }
-    private async void ViewObjectProperties(object? sender, RoutedEventArgs e) => await Run("Read properties", async () =>
+    private async void ViewObjectProperties(object? sender, RoutedEventArgs e) => await RunRead("Read properties", async () =>
     {
         var id = inspectedObject?.Object ?? (ObjectGrid.SelectedItem as ObjectRow)?.Object ?? CurrentPeer.Device;
         ObjectEditorHost.IsVisible = false;
@@ -799,7 +820,7 @@ public partial class MainWindow : Window
         if (result.TryGetProperty("fallbackReason", out var reason))
             Log("Property read fallback", $"{peer.Caption} / {id}", reason.GetString() ?? "Explicit property reads");
     }
-    private async void RefreshProperties(object? sender, RoutedEventArgs e) => await Run("Read properties", async () => await LoadProperties(CurrentPeer, ObjectLabels.Numeric(ObjectId.Text ?? "")));
+    private async void RefreshProperties(object? sender, RoutedEventArgs e) => await RunRead("Read properties", async () => await LoadProperties(CurrentPeer, ObjectLabels.Numeric(ObjectId.Text ?? "")));
     private static string PropertyWriteType(PropertyRow row) => PropertyValueEditor.WireType(row);
     private static string EditablePropertyValue(PropertyRow row) => PropertyValueEditor.EditText(row);
     private async void PropertySelected(object? sender, SelectionChangedEventArgs e)
@@ -937,7 +958,7 @@ public partial class MainWindow : Window
         ReadPresentValueButton.IsVisible = AdvancedReadPresentValueButton.IsVisible = visibility;
     }
 
-    private async void ReadPresentValue(object? sender, RoutedEventArgs e) => await Run("Read present value", async () =>
+    private async void ReadPresentValue(object? sender, RoutedEventArgs e) => await RunRead("Read present value", async () =>
     {
         var peer = CurrentPeer;
         var id = ObjectLabels.Numeric(ObjectId.Text ?? "");
@@ -971,7 +992,7 @@ public partial class MainWindow : Window
             ? $"{ObjectLabels.Display(id)} · Present value: {present.DisplayError}"
             : $"{ObjectLabels.Display(id)} · Present value: {present.DisplayValue}";
     });
-    private async void ReadCustom(object? sender, RoutedEventArgs e) => await Run("Read property", async () =>
+    private async void ReadCustom(object? sender, RoutedEventArgs e) => await RunRead("Read property", async () =>
     {
         var result = await Engine.Call("read", new
         {

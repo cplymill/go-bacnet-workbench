@@ -103,10 +103,22 @@
     <Setter Property="Background" Value="#EDF3F9" />
     <Setter Property="Foreground" Value="#536B86" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="Padding" Value="6,6" />
   </Style>
   <Style Selector="DataGridRow:nth-child(2n)">
     <Setter Property="Background" Value="#F5F8FC" />
   </Style>
   <Style Selector="DataGridCell"><Setter Property="Padding" Value="9,4" /></Style>
+  <Style Selector="DataGrid#PriorityGrid DataGridColumnHeader">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="8,4">
+          <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="DataGrid#PriorityGrid DataGridCell">
+    <Setter Property="Padding" Value="0,4" />
+  </Style>
 </Styles>

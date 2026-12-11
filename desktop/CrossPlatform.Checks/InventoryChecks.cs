@@ -87,6 +87,8 @@ internal static class InventoryChecks
 
         Set(window, "connected", true);
         Set(window, "selectedPeer", peer);
+        if (OperatingSystem.IsMacOS())
+            await CheckNetworkReadRetry(window);
         objects[0].Name = "";
         objects[0].Value = "prior sample";
         (window.FindControl<TextBox>("ObjectFilter")!).Text = "prior sample";
@@ -131,6 +133,28 @@ internal static class InventoryChecks
         Console.WriteLine("PASS: terminal engine loss during polling marks the connection offline in the same cycle.");
     }
 
+    private static async Task CheckNetworkReadRetry(MainWindow window)
+    {
+        var attempts = 0;
+        var error = new OperationFailure("properties", "Network send failed.", "Review the connection.",
+            "write udp4: sendto: no route to host");
+        Task Read() => ++attempts == 1 ? Task.FromException(error) : Task.CompletedTask;
+        var pending = (Task)Invoke(window, "RunRead", "Read device", (Func<Task>)Read)!;
+        var alert = window.OwnedWindows.OfType<OperationAlert>().Single();
+        var retry = alert.FindControl<Button>("RetryButton")!;
+        Check(retry.IsVisible && attempts == 1 && alert.FindControl<TextBlock>("Guidance")!.Text!.Contains("Local Network"),
+            "Failed local UDP read did not offer permission guidance and an explicit retry.");
+        retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await pending;
+        Check(attempts == 2, "Retry did not repeat the read exactly once.");
+
+        var failed = (Task)Invoke(window, "Run", "Write property", (Func<Task>)(() => Task.FromException(error)))!;
+        alert = window.OwnedWindows.OfType<OperationAlert>().Single();
+        Check(!alert.FindControl<Button>("RetryButton")!.IsVisible, "Write error offered to repeat a command.");
+        alert.Close();
+        await failed;
+    }
+
     private static void CheckPriorityCells()
     {
         var window = TestWindow.Open();
@@ -145,6 +169,12 @@ internal static class InventoryChecks
 
         Invoke(window, "ShowPropertyRows", (object)new[] { priorities, fallback, units });
         var cells = ((string[][])grid.ItemsSource!).Single();
+        grid.SelectedIndex = 0;
+        grid.CurrentColumn = grid.Columns[0];
+        grid.SelectedIndex = -1;
+        Invoke(window, "RelinquishPriority", null, new RoutedEventArgs());
+        Check(window.FindControl<TextBlock>("Status")!.Text == "Select one of the PV1–PV16 cells to relinquish.",
+            "Relinquish attempted a command with no priority cell selected.");
         var expectedSlots = slots.ToArray();
         expectedSlots[8] = "1";
         expectedSlots[9] = "Heating";

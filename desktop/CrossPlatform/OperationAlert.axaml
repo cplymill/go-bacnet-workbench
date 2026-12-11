@@ -25,6 +25,7 @@
   </ScrollViewer>
   <DockPanel Grid.Row="1" Margin="0,10,0,0" LastChildFill="False">
    <Button x:Name="CopyButton" Content="Copy details" Click="CopyDetails" Padding="12,6" MinHeight="32"/>
+   <Button x:Name="RetryButton" Content="Retry read" IsVisible="False" Click="RetryRead" DockPanel.Dock="Right" Padding="18,6" MinHeight="32"/>
    <Button Content="Close" Click="CloseAlert" IsDefault="True" IsCancel="True" DockPanel.Dock="Right" Padding="18,6" MinHeight="32"/>
   </DockPanel>
  </Grid>

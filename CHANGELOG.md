@@ -5,6 +5,12 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- On macOS, show Local Network guidance when a UDP send reports an unreachable
+  host, and offer an explicit retry for reads and discovery.
+- Require a selected priority cell before relinquishing on Mac. Keep commands
+  tied to the original slot when columns move, and give priority values and
+  Explorer column headings enough space to read.
+
 - Fix partial BACnet/IPv4 discovery on Mac when devices send their I-Am replies
   to the subnet broadcast address.
 - Bring the Windows eight-tab workspace to macOS, including the property and

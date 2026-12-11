@@ -234,7 +234,7 @@
                 </DockPanel>
                 <StackPanel x:Name="PriorityPanel" Grid.Row="1" IsVisible="False" Margin="0,0,0,6">
                   <TextBlock x:Name="PresentValueSummary" FontWeight="SemiBold" Margin="0,0,0,6" />
-                  <DataGrid x:Name="PriorityGrid" RowHeight="32" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" IsReadOnly="False" SelectionMode="Single" CellEditEnding="PriorityCellEditEnding" PreparingCellForEdit="PreparePriorityEdit" />
+                  <DataGrid x:Name="PriorityGrid" CanUserSortColumns="False" RowHeight="32" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" IsReadOnly="False" SelectionMode="Single" CellEditEnding="PriorityCellEditEnding" PreparingCellForEdit="PreparePriorityEdit" />
                   <WrapPanel x:Name="PriorityActions" Margin="0,5,0,0">
                     <TextBlock Text="Edit priorities (PV6 reserved)" Margin="0,0,8,0" />
                     <Button x:Name="WritePriorityButton" Content="Write changes…" Click="WritePriorityChanges" IsEnabled="False" Background="#117D85" Foreground="White" />
@@ -254,7 +254,7 @@
 
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Access" Binding="{Binding AccessStatus}" Width="105"></DataGridTextColumn>
-                    <DataGridTemplateColumn Header="Change" Width="72"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <DataGridTemplateColumn Header="Change" Width="92"><DataGridTemplateColumn.CellTemplate><DataTemplate>
                       <Button Content="Edit" Click="BeginPropertyEdit" Tag="{Binding}" IsVisible="{Binding CanEdit}" MinHeight="0" Height="24" VerticalAlignment="Center" Padding="7,1" Margin="0" ToolTip.Tip="{Binding AccessReason}"></Button>
                     </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                   </DataGrid.Columns>

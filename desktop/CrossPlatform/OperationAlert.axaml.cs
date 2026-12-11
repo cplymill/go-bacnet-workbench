@@ -9,6 +9,8 @@ public partial class OperationAlert : Window
         InitializeComponent();
     }
 
+    private readonly bool localNetworkSendFailed;
+
     internal OperationAlert(string operation, Exception error, string target) : this()
     {
         Title = operation;
@@ -27,6 +29,14 @@ public partial class OperationAlert : Window
             Guidance.Text = "Review the selected device and settings. Copy the details if you need help troubleshooting.";
         }
         DetailsText.Text = Details(operation, error, target);
+        var message = error is OperationFailure engineFailure ? engineFailure.TechnicalDetails : error.Message;
+        localNetworkSendFailed = OperatingSystem.IsMacOS() && message.Contains("write udp", StringComparison.OrdinalIgnoreCase)
+            && message.Contains("sendto: no route to host", StringComparison.OrdinalIgnoreCase);
+        if (localNetworkSendFailed)
+        {
+            Summary.Text = "macOS could not send the request to the device.";
+            Guidance.Text = "If macOS is asking for Local Network access, finish the prompt. You can check Workbench in System Settings → Privacy & Security → Local Network. Also check the selected interface and the route to the device.";
+        }
         MaxHeight = Math.Max(240, Math.Min(720, (Screens.Primary?.WorkingArea.Height ?? 760) / (Screens.Primary?.Scaling ?? 1) - 40));
     }
 
@@ -41,6 +51,9 @@ public partial class OperationAlert : Window
         }
         return text;
     }
+
+    internal void OfferReadRetry(bool canRetry) => RetryButton.IsVisible = canRetry && localNetworkSendFailed;
+    private void RetryRead(object? sender, RoutedEventArgs e) => Close(true);
 
     private async void CopyDetails(object? sender, RoutedEventArgs e)
     {
