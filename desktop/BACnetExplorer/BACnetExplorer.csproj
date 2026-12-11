@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>GoBACnetWorkbench</AssemblyName>
+    <AssemblyTitle>Go BACnet Workbench</AssemblyTitle>
+    <Copyright>© 2026 Clayton Plymill</Copyright>
     <RootNamespace>BACnetExplorer</RootNamespace>
     <Version>0.2.30</Version>
     <Product>Go BACnet Workbench</Product>

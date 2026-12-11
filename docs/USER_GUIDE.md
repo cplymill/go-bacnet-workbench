@@ -11,6 +11,9 @@ The MSI installs Workbench for the current user and includes the runtime and
 compiled engine. To upgrade, close Workbench and run the newer MSI. Workbench
 currently requires a manual download and install.
 
+Select **About** beside **Open workspace** to check the installed version,
+platform and licensing details. You can do this while offline.
+
 ## Connect and find points
 
 1. Open connection settings and choose your BACnet transport. For IPv4, select

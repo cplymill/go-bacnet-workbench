@@ -58,7 +58,7 @@ public partial class MainWindow : Window
             if (change.Property == TextBox.TextProperty)
                 UpdatePresentValueActions();
         };
-        Title = "Go BACnet Workbench " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        Title = $"{AboutWindow.ProductName} {AboutWindow.AppVersion}";
         var timingHeader = new TextBlock { Text = "PV6" };
         ToolTip.SetTip(timingHeader, "Reserved for device minimum on/off timing; operator writes disabled");
         for (var slot = 0; slot < 17; slot++)
@@ -1536,6 +1536,14 @@ public partial class MainWindow : Window
         Status.Text = "Workspace saved · " + path;
         return;
     });
+    private void ShowAbout(object? sender, RoutedEventArgs e) => OpenAbout();
+
+    internal async void OpenAbout()
+    {
+        if (IsEnabled && IsVisible)
+            await new AboutWindow().ShowDialog(this);
+    }
+
     private async void OpenWorkspace(object? sender, RoutedEventArgs e) => await Run("Open workspace", async () =>
     {
         if (connected)

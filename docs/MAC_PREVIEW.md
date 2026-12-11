@@ -8,7 +8,9 @@ later and include the runtime, engine and license notices. The preview uses ad
 hoc signing. macOS may block launch. Intel runtime validation remains pending.
 
 When the app is active, the menu beside the Apple logo should read
-**Go BACnet Workbench** on both Apple Silicon and Intel.
+**Go BACnet Workbench** on both Apple Silicon and Intel. Choose **About Go BACnet
+Workbench** in that menu or **About** beside **Open workspace** to check the
+running version, Mac architecture and licensing details.
 
 ## Connect and inspect a device
 

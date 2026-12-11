@@ -13,6 +13,15 @@ internal static class PageChecks
         var window = TestWindow.Open();
         if (Application.Current?.Name != "Go BACnet Workbench")
             throw new InvalidOperationException($"Unexpected Mac application name '{Application.Current?.Name}'.");
+        if (NativeMenu.GetMenu(Application.Current!)?.Items.OfType<NativeMenuItem>().Single().Header != "About Go BACnet Workbench" ||
+            window.FindControl<Button>("AboutButton")?.Content as string != "About")
+            throw new InvalidOperationException("Missing Workbench About command.");
+        var about = new AboutWindow();
+        var version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        if (about.Title != "About Go BACnet Workbench" || about.Content is not StackPanel content ||
+            !content.Children.OfType<TextBlock>().Any(block => block.Text?.StartsWith($"Version {version} · ") == true))
+            throw new InvalidOperationException("About must show the running Workbench version.");
+        about.Close();
         var tabs = window.FindControl<TabControl>("Tabs")!;
         var pages = tabs.Items.Cast<TabItem>().ToArray();
         if (!pages.Select(page => page.Header as string).SequenceEqual(Headers))

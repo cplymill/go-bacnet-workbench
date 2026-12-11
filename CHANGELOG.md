@@ -7,6 +7,9 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [0.2.30] - 2026-12-11
 
+- Add **About** on Windows and both Mac builds with the running version,
+  platform and licensing details. The native **About Go BACnet Workbench**
+  command on macOS opens the same dialog.
 - Show **Go BACnet Workbench** in the macOS application menu on Apple Silicon
   and Intel. The previous release showed the default Avalonia application name.
 

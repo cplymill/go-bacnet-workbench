@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>GoBACnetWorkbench</AssemblyName>
+    <AssemblyTitle>Go BACnet Workbench</AssemblyTitle>
+    <Product>Go BACnet Workbench</Product>
+    <Copyright>© 2026 Clayton Plymill</Copyright>
     <Version>0.2.30</Version>
     <AvaloniaVersion>12.1.2</AvaloniaVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
@@ -15,6 +18,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <Compile Include="../BACnetExplorer/AboutWindow.cs" Link="Shared/AboutWindow.cs" />
     <Compile Include="../BACnetExplorer/EngineClient.cs" Link="Shared/EngineClient.cs" />
     <Compile Include="../BACnetExplorer/Models.cs" Link="Shared/Models.cs" />
     <Compile Include="../BACnetExplorer/BacnetDisplay.cs" Link="Shared/BacnetDisplay.cs" />

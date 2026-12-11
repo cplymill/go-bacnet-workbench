@@ -56,7 +56,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ObjectId.TextChanged += (_, _) => UpdatePresentValueActions();
-        Title = "Go BACnet Workbench " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        Title = $"{AboutWindow.ProductName} {AboutWindow.AppVersion}";
         for (var slot = 0; slot < 17; slot++)
             PriorityGrid.Columns.Add(new DataGridTextColumn { Header = slot == 5 ? new TextBlock { Text = "PV6", ToolTip = "Reserved for device minimum on/off timing; operator writes disabled" } : slot < 16 ? $"PV{slot + 1}" : "RD", Binding = new Binding($"[{slot}]"), IsReadOnly = slot is 5 or 16, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 55 });
         ScUuid.Text = Guid.NewGuid().ToString("N");
@@ -1485,6 +1485,8 @@ public partial class MainWindow : Window
         Status.Text = "Workspace saved · " + path;
         return Task.CompletedTask;
     });
+    private void ShowAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+
     private async void OpenWorkspace(object sender, RoutedEventArgs e) => await Run("Open workspace", async () =>
     {
         if (connected)
