@@ -1,0 +1,112 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="#28415E" />
+    <Setter Property="BorderBrush" Value="#CDDAE8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="Margin" Value="0,4,8,4" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="#F8FAFD" />
+    <Setter Property="Foreground" Value="#20334D" />
+    <Setter Property="BorderBrush" Value="#CDD9E7" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="Padding" Value="7,3" />
+    <Setter Property="Margin" Value="0,4,8,4" />
+    <Setter Property="MinHeight" Value="32" />
+  </Style>
+  <Style Selector="CheckBox">
+    <Setter Property="Margin" Value="4,8,10,8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="#4C627B" />
+  </Style>
+  <Style Selector="TabControl">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="#20334D" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+  </Style>
+  <Style Selector="TabItem">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="33" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#5C7088" />
+    <Setter Property="Background" Value="#E8EEF5" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="6,6,0,0" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Header}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Expander">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <ToggleButton DockPanel.Dock="Top" HorizontalAlignment="Left" MinHeight="20" Padding="2,0" BorderThickness="0" Background="Transparent"
+                        IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+            <ToggleButton.Template>
+              <ControlTemplate>
+                <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                  <ContentPresenter Content="{TemplateBinding Content}" Foreground="#20334D" />
+                </Border>
+              </ControlTemplate>
+            </ToggleButton.Template>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <PathIcon Data="M 0,0 L 7,5 L 0,10 Z" Width="7" Height="10" />
+              <ContentPresenter Content="{TemplateBinding Header}" FontSize="13" />
+            </StackPanel>
+          </ToggleButton>
+          <ContentPresenter IsVisible="{TemplateBinding IsExpanded}" Content="{TemplateBinding Content}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Expander /template/ ToggleButton:checked PathIcon"><Setter Property="RenderTransform" Value="rotate(90deg)" /></Style>
+  <Style Selector="TabItem:pointerover"><Setter Property="Background" Value="#D8E5EF" /></Style>
+  <Style Selector="TabItem:selected">
+    <Setter Property="Background" Value="#117D85" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="DataGrid">
+    <Setter Property="IsReadOnly" Value="True" />
+    <Setter Property="AutoGenerateColumns" Value="False" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="#20334D" />
+    <Setter Property="BorderBrush" Value="#DBE4EE" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="HorizontalGridLinesBrush" Value="#E6EDF5" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="RowHeight" Value="28" />
+  </Style>
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="#EDF3F9" />
+    <Setter Property="Foreground" Value="#536B86" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+  <Style Selector="DataGridRow:nth-child(2n)">
+    <Setter Property="Background" Value="#F5F8FC" />
+  </Style>
+  <Style Selector="DataGridCell"><Setter Property="Padding" Value="9,4" /></Style>
+</Styles>
