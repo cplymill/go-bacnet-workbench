@@ -349,7 +349,7 @@
             </Grid>
           </Grid>
         </TabItem>
-        <TabItem Header="Watch &amp; trends">
+        <TabItem x:Name="WatchTab" Header="Watch &amp; trends">
           <Grid>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
@@ -377,6 +377,20 @@
                 <DataGridTextColumn Header="Updated" Binding="{Binding Updated}" Width="100" />
               </DataGrid.Columns>
             </DataGrid>
+            <TextBlock x:Name="WatchEmptyHint" Grid.Row="1" Margin="16,42,16,12" VerticalAlignment="Top"
+                       Foreground="{StaticResource Muted}" TextWrapping="Wrap" IsHitTestVisible="False"
+                       Text="No watches yet. In Explorer, select one or more points and click Watch selected.">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ItemsSource.Count, ElementName=WatchGrid}" Value="0">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
             <Border Grid.Row="2" Background="White" BorderBrush="#DAE3ED" BorderThickness="1" Padding="10" Margin="0,12,0,0">
               <local:TrendChart x:Name="Chart" />
             </Border>

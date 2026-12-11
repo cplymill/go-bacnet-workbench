@@ -1,7 +1,7 @@
 # macOS preview
 
 Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) archive from the
-[v0.2.30 release](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.30).
+[v0.2.31 release](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.31).
 Extract the ZIP and copy **Go BACnet Workbench.app** to Applications. To update,
 quit Workbench and replace the previous copy. The bundles target macOS 14 or
 later and include the runtime, engine and license notices. The preview uses ad
@@ -25,8 +25,9 @@ running version, Mac architecture and licensing details.
 
 ## Watches, snapshots and priorities
 
-- Choose **Watch selected** in Explorer. In **Watch & trends**, select a watch
-  to read it, poll it, subscribe to COV or export its sample history.
+- Select points in Explorer and choose **Watch selected**. **Watch & trends**
+  opens with the first watch highlighted. Choose **Read now** or **Start
+  polling** to collect values. You can also subscribe to COV or export history.
 - In **Snapshots**, capture or load a baseline, choose **Compare live**, and
   use **Export differences** to save the changes as CSV.
 - Select the intended priority cell before choosing **Relinquish selected**.

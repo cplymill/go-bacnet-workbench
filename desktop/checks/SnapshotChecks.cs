@@ -31,9 +31,7 @@ internal static class SnapshotChecks
             "Snapshot lost observations or optional-property errors.");
         Require(baseline.Single(row => row.Object == "2:1" && row.Property == "priority-array").Elements.Length == 16,
             "Snapshot lost priority slot boundaries.");
-        baseline = JsonSerializer.Deserialize<List<PropertyRow>>(JsonSerializer.Serialize(baseline, EngineClient.Json), EngineClient.Json)!;
-        var workspace = JsonSerializer.Deserialize<Workspace>(JsonSerializer.Serialize(new Workspace { Baseline = baseline }, EngineClient.Json), EngineClient.Json)!;
-        Require(Snapshot.Compare(baseline, workspace.Baseline).Count == 0, "Workspace changed the saved priority baseline.");
+        baseline = JsonSerializer.Deserialize<List<PropertyRow>>(WorkbenchExport.SaveDocument(baseline, baseline), EngineClient.Json)!;
 
         await engine.Call("fixture-mode", new
         {
@@ -44,7 +42,22 @@ internal static class SnapshotChecks
         Require(changes.Count == 2 && changes.Single(row => row.Property == "priority-array[8]").After == "12.5"
             && changes.Single(row => row.Property == "priority-array[16]").After == "3",
             "New priority 8/16 overrides were not isolated by slot.");
-        Require(Snapshot.Compare(live, baseline).All(row => row.After == "Released (NULL)"), "Released priorities did not retain NULL.");
+        CheckSavedPriorities(live);
+        var releases = Snapshot.Compare(live, baseline);
+        Require(releases.Count == 2 && releases.All(row => row.After == "null" && row.RawAfter == "null"),
+            "Comparison did not show released priorities as null.");
+        var exported = WorkbenchExport.Diagnostic(JsonSerializer.SerializeToElement(releases, WorkbenchExport.CamelCase))!;
+        Require(exported[0]!["before"]!.GetValue<string>() == "12.5" &&
+            exported[0]!["after"]!.GetValue<string>() == "null" && !exported[0]!.AsObject().ContainsKey("displayValue"),
+            "Mac export did not preserve the plain comparison values.");
+        await engine.Call("fixture-mode", new
+        {
+            mode = "typed"
+        });
+        var typeChange = Snapshot.Compare(live, await Capture()).Single();
+        Require(typeChange.Property == "priority-array[16]" && typeChange.Before == "3" && typeChange.After == "3" &&
+            typeChange.Change == "Type changed" && typeChange.RawBefore == "3 (unsigned)" && typeChange.RawAfter == "3 (real)",
+            "A datatype-only change was lost or added type labels to plain values.");
         var legacy = baseline.Where(row => row.Property is not ("priority-array" or "relinquish-default")).ToList();
         Require(Snapshot.Compare(legacy, live).All(row => row.Change == "Not captured"),
             "An older baseline invented historical priority values.");
@@ -104,7 +117,38 @@ internal static class SnapshotChecks
         var readsBefore = (await engine.Call("fixture-counts")).GetInt32();
         Require((await Capture()).Count == 390 && (await engine.Call("fixture-counts")).GetInt32() - readsBefore == 2,
             "A snapshot spanning batches lost observations or exceeded its read-batch bound.");
-        Console.WriteLine("PASS: saved snapshots compare individual priorities 8/16, NULL releases and defaults; legacy coverage, read failures, malformed/missing results, cancellation and device identity remain explicit.");
+        Console.WriteLine("PASS: Windows and Mac save exact priority slots and report plain values, releases and datatype changes.");
+    }
+
+    private static void CheckSavedPriorities(List<PropertyRow> rows)
+    {
+        var priorities = rows.Single(row => row.Object == "2:1" && row.Property == "priority-array");
+        var error = rows.Single(row => row.Object == "2:2" && row.Property == "priority-array");
+        var fallback = rows.Single(row => row.Object == "2:1" && row.Property == "relinquish-default");
+        var expected = Enumerable.Repeat("null", 16).ToArray();
+        expected[7] = "12.5";
+        expected[15] = "3";
+        var summary = string.Join("; ", expected.Select((value, index) => $"PV{index + 1}={value}"));
+        var priorityIndex = rows.IndexOf(priorities);
+        var errorIndex = rows.IndexOf(error);
+        var defaultIndex = rows.IndexOf(fallback);
+        using var baseline = JsonDocument.Parse(WorkbenchExport.SaveDocument(rows, rows));
+        Require(baseline.RootElement[priorityIndex].GetProperty("DisplayValue").GetString() == summary &&
+            baseline.RootElement[defaultIndex].GetProperty("DisplayValue").GetString() == "5" &&
+            baseline.RootElement[errorIndex].GetProperty("DisplayError").GetString() == error.Error,
+            "Baseline did not save every plain priority, the default and a distinct read error.");
+        var workspace = new Workspace { Baseline = rows };
+        foreach (var camelCase in new[] { false, true })
+        {
+            var saved = WorkbenchExport.SaveDocument(workspace, rows, camelCase);
+            using var json = JsonDocument.Parse(saved);
+            var savedRows = json.RootElement.GetProperty(camelCase ? "baseline" : "Baseline");
+            Require(savedRows[priorityIndex].GetProperty(camelCase ? "displayValue" : "DisplayValue").GetString() == summary,
+                "Workspace did not display all sixteen slots.");
+            var loaded = JsonSerializer.Deserialize<Workspace>(saved, EngineClient.Json)!;
+            Require(loaded.Baseline[priorityIndex].Elements.SequenceEqual(expected) &&
+                Snapshot.Compare(rows, loaded.Baseline).Count == 0, "Workspace changed the saved priority baseline.");
+        }
     }
 
     internal static void Serve()
@@ -158,12 +202,20 @@ internal static class SnapshotChecks
                     else if (row.Property == "priority-array")
                     {
                         row.Elements = Enumerable.Repeat("null", mode == "malformed" ? 15 : 16).ToArray();
-                        if (mode is "override" or "default")
+                        if (mode is "override" or "default" or "typed")
                         {
                             row.Elements[7] = "12.5";
                             row.Elements[15] = "3";
+                            row.ArrayTypes = Enumerable.Repeat("null", 16).ToArray();
+                            row.ArrayTypes[7] = "real";
+                            row.ArrayTypes[15] = mode == "typed" ? "real" : "unsigned";
                         }
-                        row.Raw = mode is "override" or "default" ? "01" : "00";
+                        row.Raw = mode switch
+                        {
+                            "typed" => "02",
+                            "override" or "default" => "01",
+                            _ => "00"
+                        };
                         if (mode == "denied")
                         {
                             row.Error = "Read access denied";

@@ -132,7 +132,8 @@ internal static class WorkbenchExport
         var root = JsonNode.Parse(result.GetRawText());
         var entries = root as JsonArray ?? (root as JsonObject)?["rows"] as JsonArray;
         if (entries == null || entries.Count == 0 ||
-            entries.Any(entry => entry is not JsonObject item || !item.ContainsKey("object") || !item.ContainsKey("property")))
+            entries.Any(entry => entry is not JsonObject item || !item.ContainsKey("object") ||
+                !item.ContainsKey("property") || !(item.ContainsKey("value") || item.ContainsKey("error"))))
             return root;
         var rows = entries.Deserialize<List<PropertyRow>>(EngineClient.Json) ?? [];
         DescribeRows(rows);

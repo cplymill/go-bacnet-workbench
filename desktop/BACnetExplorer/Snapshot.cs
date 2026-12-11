@@ -101,11 +101,12 @@ internal static class Snapshot
                     var typeChanged = typesKnown && old.ArrayTypes[index] != current.ArrayTypes[index];
                     if (old.Elements[index] == current.Elements[index] && !typeChanged)
                         continue;
+                    var beforeValue = BacnetDisplay.PriorityCellValue(old.Elements[index]);
+                    var afterValue = BacnetDisplay.PriorityCellValue(current.Elements[index]);
                     var oldType = typeChanged ? $" ({old.ArrayTypes[index]})" : "";
                     var currentType = typeChanged ? $" ({current.ArrayTypes[index]})" : "";
                     differences.Add(new Difference(row.Object, $"priority-array[{index + 1}]",
-                        BacnetDisplay.Priority(old, index, baselineContext[row.Object]) + oldType,
-                        BacnetDisplay.Priority(current, index, liveContext[row.Object]) + currentType, "Changed")
+                        beforeValue, afterValue, typeChanged && beforeValue == afterValue ? "Type changed" : "Changed")
                     {
                         RawBefore = old.Elements[index] + oldType,
                         RawAfter = current.Elements[index] + currentType

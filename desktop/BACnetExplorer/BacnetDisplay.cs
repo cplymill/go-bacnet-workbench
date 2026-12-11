@@ -83,7 +83,9 @@ internal static class BacnetDisplay
         if (row.Index == 0 && row.Type == "unsigned")
             return row.Value;
         if (row.Property == "priority-array" && row.Index == null && row.Elements.Length == 16)
-            return string.Join("; ", row.Elements.Select((value, index) => $"P{index + 1}={Priority(row, index, context)}"));
+            return string.Join("; ", row.Elements.Select((value, index) => $"PV{index + 1}={PriorityCellValue(value)}"));
+        if (row.Property == "relinquish-default" || (row.Property == "priority-array" && row.Index is >= 1 and <= 16))
+            return PriorityCellValue(row.Value);
         if (row.ArrayValues.Length > 0)
         {
             var shown = string.Join("; ", row.ArrayValues.Take(3).Select((value, index) =>
@@ -93,7 +95,7 @@ internal static class BacnetDisplay
         if (row.Property == "object-identifier" && row.Type == "object-identifier")
             return (PropertyValueEditor.IsDevice(row) ? "Device " : "Instance ") + row.Value.Split(':').Last();
         var text = Scalar(row, row.Value, row.Type, context, row.EditorValue);
-        if (row.Property is "present-value" or "relinquish-default" &&
+        if (row.Property == "present-value" &&
             Text(context, "units") is { } unit)
             return WithUnit(text, unit);
         return text;
@@ -109,14 +111,6 @@ internal static class BacnetDisplay
             return value;
         var label = Number(unit, out var code) ? Label("units", code) : Humanize(unit);
         return label == null ? value : $"{value} · {label}";
-    }
-
-    internal static string Priority(PropertyRow row, int index, IEnumerable<PropertyRow>? context = null)
-    {
-        var value = row.Elements[index];
-        if (value == "null")
-            return "Released (NULL)";
-        return Scalar(row, value, index < row.ArrayTypes.Length ? row.ArrayTypes[index] : "", context);
     }
 
     internal static string[] PriorityCells(PropertyRow priorities, PropertyRow? fallback)

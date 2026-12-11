@@ -1,6 +1,6 @@
 # Workbench user guide
 
-These steps describe the Windows v0.2.30 release. The [Mac preview guide](MAC_PREVIEW.md)
+These steps describe the Windows v0.2.31 release. The [Mac preview guide](MAC_PREVIEW.md)
 covers its different controls. The [product specification](SPECIFICATION.md) lists
 supported transports, feature differences and limits.
 
@@ -49,10 +49,10 @@ view** to return to the visual editor.
 ## Watch and trend values
 
 1. In **Explorer**, highlight one or more point rows in the left-hand list.
-   Wait for the current property read to finish, then choose **Watch selected**.
-   This adds each highlighted point’s **Present Value**.
-2. Open **Watch & trends**. If the table is empty, return to **Explorer** and
-   check that the point rows are highlighted before using **Watch selected**.
+   Choose **Watch selected** even if the point is still loading. Workbench waits
+   for the read to finish and adds each selected point’s **Present Value**.
+2. **Watch & trends** opens with the first selected watch highlighted. Selecting
+   an existing watch again leaves its sample history intact.
 3. Choose **Read now** for one sample or **Start polling** for repeated readings
    at **Interval (s)**. Select a watch row to see its numeric trend. **Subscribe
    COV** requests change notifications from devices that support them.
