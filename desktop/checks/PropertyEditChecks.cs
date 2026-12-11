@@ -94,6 +94,13 @@ internal static class PropertyEditChecks
             catch (InvalidOperationException) { return; }
             throw new InvalidOperationException("Write preflight unexpectedly allowed the request.");
         }
+        var octets = Row("47:1", "present-value", "octet-string", "ff007a");
+        Check(PropertyValueEditor.WireValue(octets, "FF007a") == "FF007a", "Valid hexadecimal bytes changed.");
+        Rejected(() => PropertyValueEditor.WireValue(octets, "01f"));
+        Rejected(() => PropertyValueEditor.WireValue(octets, "xx"));
+        Check(PropertyEditPolicy.RecordUploadSize(["YWJj", "ZA=="]) == 4, "Incorrect decoded upload length.");
+        Rejected(() => PropertyEditPolicy.RecordUploadSize(["YWJj", "!"]));
+        Rejected(() => PropertyEditPolicy.RecordUploadSize([null!]));
         var name = Row("8:1", "object-name", "character-string", "\"Name\"");
         Check(Access(name).CanEdit, "Device name must offer a direct text editor.");
         var identifier = Row("8:1", "object-identifier", "object-identifier", "8:1");

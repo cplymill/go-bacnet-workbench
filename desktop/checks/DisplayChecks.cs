@@ -22,6 +22,12 @@ internal static class DisplayChecks
         Check(ObjectLabels.MatchesCategory("46:1", "analog") && ObjectLabels.MatchesCategory("55:1", "binary")
             && ObjectLabels.MatchesCategory("1023:1", ""), "A type filter excluded a matching object.");
 
+        var dateTime = Row("present-value", "raw", "", "44:1");
+        dateTime.ArrayTypes = ["date", "time"];
+        dateTime.ArrayValues = ["2026-12-13|7", "16:31:00.00"];
+        Check(dateTime.DisplayValue.Contains("Sunday") && dateTime.ArrayValues[0] == "2026-12-13|7",
+            "Date-time preview lost the weekday or changed the editable date.");
+
         var reliability = Row("reliability", "enumerated", "enumerated:12");
         Check(reliability.DisplayValue == "Communication Failure (12)", "Reliability code 12 is unnamed.");
         Check(Row("reliability", "enumerated", "enumerated:11").DisplayValue == "Unknown reliability code 11",

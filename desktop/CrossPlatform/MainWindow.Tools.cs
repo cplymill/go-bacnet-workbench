@@ -264,8 +264,8 @@ public partial class MainWindow
             throw new IOException("Upload exceeds 16 MiB.");
         var data = recordMode ? [] : File.ReadAllBytes(inputPath);
         var records = recordMode ? JsonSerializer.Deserialize<List<string>>(ReadBounded(inputPath)) ?? throw new InvalidDataException("Expected a JSON array of base64 records.") : [];
-        long total = recordMode ? records.Sum(r => (long)Convert.FromBase64String(r).Length) : data.Length;
-        if (total > 16 * 1024 * 1024 || records.Count > 65536)
+        long total = recordMode ? PropertyEditPolicy.RecordUploadSize(records) : data.Length;
+        if (total > 16 * 1024 * 1024)
             throw new IOException("Record input exceeds transfer limits.");
         if (!await ConfirmAction("Upload file", $"Object {id}\nSource: {inputPath}\nBytes: {total:N0}\nStart {(recordMode ? "record" : "byte")}: {offset}\nOverwrite at this offset. Existing data after the upload is retained. Multiple blocks are not atomic; cancellation or failure can leave a partial upload."))
             throw new OperationDeclinedException();

@@ -13,6 +13,25 @@ public static class PropertyEditPolicy
         "active-cov-multiple-subscriptions", "last-restart-reason", "time-of-device-restart",
         "last-restore-time", "backup-and-restore-state"
     };
+    public static long RecordUploadSize(IReadOnlyList<string> records)
+    {
+        if (records.Count > 65536)
+            throw new InvalidOperationException("Select a file with at most 65,536 records.");
+        long total = 0;
+        for (var index = 0; index < records.Count; index++)
+        {
+            try
+            {
+                total += Convert.FromBase64String(records[index]).Length;
+            }
+            catch (Exception ex) when (ex is FormatException or ArgumentNullException)
+            {
+                throw new InvalidOperationException($"Record {index + 1} is invalid. Each item must be a Base64 string in a JSON array.", ex);
+            }
+        }
+        return total;
+    }
+
     public static bool? FileUploadRecordMode(string device, string id, IEnumerable<PropertyRow> rows)
     {
         var observed = rows.Where(row => row.Device == device && row.Object == id && row.Error.Length == 0).ToList();

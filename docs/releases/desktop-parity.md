@@ -20,6 +20,9 @@ Moving the time column in the schedule editor keeps its time validation active.
 The Logs filter includes Trend Log, Event Log and Trend Log Multiple. Only
 successful reads contribute to the counts of names and present values.
 Invalid array indices and discovery limits now show the accepted range.
+Date-time previews show the weekday name while preserving the numeric code
+for editing. The octet-string editor explains how to enter hexadecimal bytes.
+Record uploads identify the first invalid Base64 entry before sending a block.
 
 ## Watch and object management
 

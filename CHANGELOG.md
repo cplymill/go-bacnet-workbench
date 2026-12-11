@@ -5,6 +5,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Show weekdays by name in compound date-time previews. Explain invalid
+  hexadecimal input and identify the failing Base64 record before upload.
 - Fix Mac object refresh after rediscovery and keep routed devices in the tree.
 - Require explicit confirmation before joining an MS/TP trunk on Windows,
   matching the Mac prompt. Record declined connections as canceled.
