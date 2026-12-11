@@ -26,6 +26,10 @@ public partial class MainWindow : Window
     private List<Difference> differences = [];
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private Peer? selectedPeer;
+    private sealed class OperationDeclinedException : OperationCanceledException
+    {
+    }
+
     private bool connected, busy, polling, closing, dirty, cancelRequested;
     private bool discovering;
     private bool loadingNames;
@@ -122,7 +126,12 @@ public partial class MainWindow : Window
                 await monitoring.Task;
             }
             await action();
-            Log(operation, selectedPeer?.Caption ?? "Desktop", "Completed");
+            Log(operation, selectedPeer?.Caption ?? "Desktop", cancelRequested ? "Canceled" : "Completed");
+        }
+        catch (OperationDeclinedException)
+        {
+            Status.Text = operation + " canceled.";
+            Log(operation, selectedPeer?.Caption ?? "Desktop", "Canceled");
         }
         catch (Exception ex)
         {
@@ -161,7 +170,15 @@ public partial class MainWindow : Window
             throw new InvalidDataException($"{box.Name} must be {low}..{high}.");
         return value;
     }
-    private uint? IndexValue => string.IsNullOrWhiteSpace(ArrayIndex.Text) ? null : uint.Parse(ArrayIndex.Text, CultureInfo.InvariantCulture);
+    private static uint? OptionalNumber(string? text, string label, uint maximum)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        if (!uint.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value > maximum)
+            throw new InvalidDataException($"{label} must be a whole number from 0 to {maximum}, or blank.");
+        return value;
+    }
+    private uint? IndexValue => OptionalNumber(ArrayIndex.Text, "Array index", uint.MaxValue);
     private static string ComboValue(ComboBox box) => box.SelectedItem is ComboBoxItem item ? item.Content.ToString()! : box.Text;
     private ConnectionProfile Profile() => new()
     {
@@ -330,8 +347,10 @@ public partial class MainWindow : Window
     {
         if (!connected)
             throw new InvalidOperationException("Connect first.");
-        uint? low = string.IsNullOrWhiteSpace(LowLimit.Text) ? null : uint.Parse(LowLimit.Text, CultureInfo.InvariantCulture);
-        uint? high = string.IsNullOrWhiteSpace(HighLimit.Text) ? null : uint.Parse(HighLimit.Text, CultureInfo.InvariantCulture);
+        var low = OptionalNumber(LowLimit.Text, "Low device limit", 4_194_303);
+        var high = OptionalNumber(HighLimit.Text, "High device limit", 4_194_303);
+        if (low > high)
+            throw new InvalidDataException("Low device limit must be less than or equal to the high device limit.");
         discovering = true;
         DeviceList.IsEnabled = true;
         DisconnectButton.IsEnabled = true;
@@ -504,7 +523,7 @@ public partial class MainWindow : Window
                 }
                 if (item != null && row.Error.Length == 0 && row.Property == "present-value")
                     item.Value = row.Value;
-                if (row.Property == "object-name")
+                if (row.Property == "object-name" && row.Error.Length == 0)
                     received++;
             }
             InventorySummary.Text = $"{lookup.Count} objects · names {Math.Min(received, lookup.Count)} / {lookup.Count}";
@@ -566,7 +585,19 @@ public partial class MainWindow : Window
         {
             device = peer.Key
         });
-        ApplyInventory(peer, result, false);
+        var selected = ObjectGrid.SelectedItems.OfType<ObjectRow>().ToArray();
+        restoringObjectSelection = true;
+        try
+        {
+            ApplyInventory(peer, result, false);
+            if (selected.Length == 0)
+                return;
+            var visible = CollectionViewSource.GetDefaultView(objects).OfType<ObjectRow>().ToHashSet();
+            foreach (var row in selected)
+                if (visible.Contains(row) && !ObjectGrid.SelectedItems.Contains(row))
+                    ObjectGrid.SelectedItems.Add(row);
+        }
+        finally { restoringObjectSelection = false; }
     }
 
     private void ApplyInventory(Peer peer, JsonElement result, bool enrich)
@@ -585,7 +616,7 @@ public partial class MainWindow : Window
             var item = existing.GetValueOrDefault(incoming.Object) ?? incoming;
             if (enrich)
             {
-                string Field(string name) => fields.TryGetValue((item.Object, name), out var row) ? row.Result : "";
+                string Field(string name) => fields.TryGetValue((item.Object, name), out var row) && row.Error.Length == 0 ? row.Value : "";
                 item.Name = Field("object-name");
                 item.Value = Field("present-value");
                 item.Units = Field("units");
@@ -1057,7 +1088,7 @@ public partial class MainWindow : Window
         var targets = string.Join("\n", ids.Take(20).Select(id => $"{ObjectLabels.Display(id)}: {targetRows[id].DisplayValue} → {(relinquish ? "Relinquish" : shownValue)}"));
         var preview = $"{peer.Caption} at {peer.Address}\nRoute: {peer.Route}\nProperty: {firstTarget.DisplayName}\n\n{targets}\n\nPriority: {(priority == 0 ? "none" : priority)}\n\n{ids.Count} independent write(s). A timeout can leave an uncertain outcome. Save this change?";
         if (ids.Count > 1 && MessageBox.Show(this, preview, "Confirm bulk BACnet write", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-            return;
+            throw new OperationDeclinedException();
         var succeeded = 0;
         foreach (var id in ids)
         {
@@ -1401,7 +1432,7 @@ public partial class MainWindow : Window
             return;
         var query = ObjectFilter.Text.Trim();
         var type = (ObjectTypeFilter?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
-        CollectionViewSource.GetDefaultView(objects).Filter = item => item is ObjectRow row && row.Kind.Contains(type, StringComparison.OrdinalIgnoreCase) && $"{row.ObjectLabel} {row.Object} {row.Name} {row.Kind} {row.Value}".Contains(query, StringComparison.OrdinalIgnoreCase);
+        CollectionViewSource.GetDefaultView(objects).Filter = item => item is ObjectRow row && ObjectLabels.MatchesCategory(row.Object, type) && $"{row.ObjectLabel} {row.Object} {row.Name} {row.Kind} {row.Value}".Contains(query, StringComparison.OrdinalIgnoreCase);
     }
     private void RefreshObjectSearch()
     {

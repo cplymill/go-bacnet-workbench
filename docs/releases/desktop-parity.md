@@ -10,6 +10,10 @@ edits by hiding the error column until a read reports an error.
 Calendar rules show weekday names and odd or even months for numeric codes.
 Moving the time column in the schedule editor keeps its time validation active.
 
+The Logs filter includes Trend Log, Event Log and Trend Log Multiple. Only
+successful reads contribute to the counts of names and present values.
+Invalid array indices and discovery limits now show the accepted range.
+
 ## Watch and object management
 
 Select a point before using Watch selected. Read now and Start polling become
@@ -17,5 +21,9 @@ available when the first watch is added. Removing the last watch stops polling.
 You can stop an active poll even if the interval field is empty.
 
 Exporting a database leaves Explorer unchanged. Creating or deleting an object
-refreshes the list while retaining observations for objects that remain.
+refreshes the list while retaining observations and selections for objects
+that remain. Deleting the inspected object clears its editor after acknowledgment.
 Use Read names & values to request fresh observations.
+
+Activity records a declined command as canceled. Canceling a restart or
+communication control request also clears the password field.

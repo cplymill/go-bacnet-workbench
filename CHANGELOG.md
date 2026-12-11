@@ -5,6 +5,10 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Keep surviving Explorer selections after creating or deleting objects. Count
+  only successful observations and limit the Logs filter to log objects.
+- Record declined commands as canceled, clear device passwords on cancellation,
+  and explain invalid array indices and discovery limits in plain language.
 - Keep Windows priority writes and releases on the selected slot after column
   reordering. Canceling an edit now restores the pending summary on both desktops.
 - Preserve Explorer observations through database export and object management,

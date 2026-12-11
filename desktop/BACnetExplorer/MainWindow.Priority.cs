@@ -128,7 +128,7 @@ public partial class MainWindow
                 PropertyEditPolicy.ValidatePriority(slot);
             var preview = string.Join("\n", changes.Select(c => $"PV{c.Key}: {c.Value.Type} {c.Value.Value}"));
             if (changes.Length > 1 && !ConfirmPriority(peer, id, preview + "\nEach priority is an independent write."))
-                return;
+                throw new OperationDeclinedException();
             string? failure = null;
             foreach (var (slot, change) in changes)
             {
@@ -191,7 +191,7 @@ public partial class MainWindow
         if (slots.Length == 0)
             return;
         if (slots.Length > 1 && !ConfirmPriority(peer, id, $"Write NULL at {(slots.Length == 15 ? "all fifteen operator priorities (PV6 is reserved)" : $"PV{slots[0]}")}.\nThe device chooses its resulting value from the remaining commands and RD. Each slot is an independent request."))
-            return;
+            throw new OperationDeclinedException();
         foreach (var slot in slots)
             priorityChanges.Remove(slot);
         var released = 0;

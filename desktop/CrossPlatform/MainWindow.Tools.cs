@@ -16,7 +16,7 @@ public partial class MainWindow
         var allocate = AllocateInstance.IsChecked == true;
         var type = Integer(CreationType, 0, 1023);
         if (!await ConfirmAction("Create object", $"{(allocate ? $"Allocate an instance of {BacnetDisplay.ChoiceValue("object-type", type.ToString(System.Globalization.CultureInfo.InvariantCulture))}" : $"Create {BacnetDisplay.ObjectReference(id)}")}\nInitial properties:\n{InitialProperties.Text}"))
-            return;
+            throw new OperationDeclinedException();
         var result = await Engine.Call("create-object", new
         {
             device = peer.Key,
@@ -34,27 +34,37 @@ public partial class MainWindow
     private async void DeleteDeviceObject(object? sender, RoutedEventArgs e) => await Run("Delete object", async () =>
     {
         var peer = CurrentPeer;
-        var id = (ManagementObject.Text?.Trim() ?? "");
+        var id = ObjectLabels.Numeric(ManagementObject.Text ?? "");
+        var deletingInspected = inspectedObject?.Object == id && inspectedObject.Owner?.Key == peer.Key;
+        if (deletingInspected && !await CanLeaveInspector())
+            throw new OperationDeclinedException();
         if (!await ConfirmAction("Delete object", $"Permanently delete object {id} from this device."))
-            return;
+            throw new OperationDeclinedException();
         await Engine.Call("delete-object", new
         {
             device = peer.Key,
             @object = id,
             confirmed = true
         });
+        if (deletingInspected)
+        {
+            ResetObjectEditor();
+            ShowPropertyRows([]);
+            ObjectId.Text = ObjectLabels.Display(peer.Device);
+            SelectedDeviceTitle.Text = $"{peer.Caption} · {peer.Address}";
+        }
         ManagementResult.Text = "Deletion acknowledged · " + id;
         await RefreshManagedObjects(peer);
     });
 
     private async void ControlCommunications(object? sender, RoutedEventArgs e) => await Run("Communication control", async () =>
     {
-        var mode = CommunicationMode.SelectedIndex == 0 ? 0 : 2;
-        var minutes = Integer(CommunicationMinutes, 1, 65535);
-        if (!await ConfirmAction("Communication control", $"{(mode == 0 ? "Enable communication" : "Disable initiation")} for {minutes} minutes."))
-            return;
         try
         {
+            var mode = CommunicationMode.SelectedIndex == 0 ? 0 : 2;
+            var minutes = Integer(CommunicationMinutes, 1, 65535);
+            if (!await ConfirmAction("Communication control", $"{(mode == 0 ? "Enable communication" : "Disable initiation")} for {minutes} minutes."))
+                throw new OperationDeclinedException();
             await Engine.Call("communication-control", new
             {
                 device = CurrentPeer.Key,
@@ -125,7 +135,7 @@ public partial class MainWindow
         var source = (AckSource.Text?.Trim() ?? "");
         var state = new uint[] { 2, 1, 0 }[transition];
         if (!await ConfirmAction("Acknowledge alarm", $"Object {row.Object}\nTransition: {new[] { "TO_OFFNORMAL", "TO_FAULT", "TO_NORMAL" }[transition]}\nSource: {source}\nEvent timestamp: {row.Timestamps[transition]}"))
-            return;
+            throw new OperationDeclinedException();
         await Engine.Call("acknowledge", new
         {
             device = CurrentPeer.Key,
@@ -142,7 +152,7 @@ public partial class MainWindow
     private async void SynchronizeTime(object? sender, RoutedEventArgs e) => await Run("UTC synchronization", async () =>
     {
         if (!await ConfirmAction("Synchronize device time", $"Send current host UTC ({DateTime.UtcNow:O}) to this device. This is an unconfirmed service; no device acknowledgment will be available."))
-            return;
+            throw new OperationDeclinedException();
         Diagnostics.Text = Pretty(await Engine.Call("time-sync", new
         {
             device = CurrentPeer.Key,
@@ -152,12 +162,12 @@ public partial class MainWindow
     });
     private async void RestartDevice(object? sender, RoutedEventArgs e) => await Run("Restart device", async () =>
     {
-        var state = RestartKind.SelectedIndex == 0 ? 1 : 0;
-        if (!await ConfirmAction("Restart device", $"Request {(state == 1 ? "warm" : "cold")} restart. This can interrupt controls and communications."))
-            return;
-        var password = RestartPassword.Text ?? "";
         try
         {
+            var state = RestartKind.SelectedIndex == 0 ? 1 : 0;
+            if (!await ConfirmAction("Restart device", $"Request {(state == 1 ? "warm" : "cold")} restart. This can interrupt controls and communications."))
+                throw new OperationDeclinedException();
+            var password = RestartPassword.Text ?? "";
             await Engine.Call("restart", new
             {
                 device = CurrentPeer.Key,
@@ -264,7 +274,7 @@ public partial class MainWindow
         if (total > 16 * 1024 * 1024 || records.Count > 65536)
             throw new IOException("Record input exceeds transfer limits.");
         if (!await ConfirmAction("Upload file", $"Object {id}\nSource: {inputPath}\nBytes: {total:N0}\nStart {(recordMode ? "record" : "byte")}: {offset}\nOverwrite at this offset. Existing data after the upload is retained. Multiple blocks are not atomic; cancellation or failure can leave a partial upload."))
-            return;
+            throw new OperationDeclinedException();
         var blockSize = Math.Clamp(peer.MaxApdu - 80, 32, 1024);
         long completed = 0;
         for (var position = 0; position < (recordMode ? records.Count : data.Length);)
