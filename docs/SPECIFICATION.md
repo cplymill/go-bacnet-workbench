@@ -1,20 +1,20 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.27
+**Released version covered:** 0.2.28
 
-**Application source:** [v0.2.27 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.27)
+**Application source:** [v0.2.28 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.28)
 
 **Primary application:** Windows x64 desktop
 
-**Additional distribution:** untested macOS desktop preview, Apple Silicon and Intel
+**Additional distribution:** macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.27 source.
+This specification describes application behavior in the 0.2.28 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
 the separately licensed Go BACnet Stack.
 
-For the Mac changes after this release, see the [unreleased Mac notes](releases/mac-workspace-preview.md).
+For Apple Silicon validation and the eight-page workspace, see the [Mac notes](releases/mac-workspace-preview.md).
 
 ## Contents
 
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.27-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.27-osx-arm64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
-| macOS Intel | `GoBACnetWorkbench-0.2.27-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
+| Windows x64 | `GoBACnetWorkbench-0.2.28-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | Apple Silicon ZIP (`osx-arm64`) | Apple Silicon preview |
+| macOS Intel | `GoBACnetWorkbench-0.2.28-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -109,8 +109,7 @@ Secure Connect loads the selected credential pair and issuer store through the
 shared stack APIs. Workbench does not issue certificates or provide a hub
 management interface. The exposed IPv6 and SC connection paths do not establish
 that those transports passed the stack's separate release-promotion gates or
-that they work with every field installation. Mac serial, IPv6, SC and network
-behavior remain untested on Mac hardware.
+that they work with every field installation. Physical Mac serial, IPv6 and SC sessions remain unverified. Apple Silicon IPv4 discovery and Device property reads have been exercised.
 
 ## 4. Discovery and navigation
 
@@ -130,19 +129,16 @@ behavior remain untested on Mac hardware.
   records include learned network numbers.
 - Duplicate device instances retain separate address-qualified bindings rather
   than being merged into one target.
-- Windows groups discovered routed devices under routers. Selecting a device
+- Workbench groups discovered routed devices under routers. Selecting a device
   focuses the left pane on its objects. All devices returns to the live discovery
   list without disconnecting. Disconnect returns there with the last results
   marked offline and reopens connection settings. Connect and discover opens
   the selected connection and replaces the previous list with a fresh scan.
-  The Mac preview uses a device list with address/route details.
-- Windows displays the paged object list as it arrives and refreshes search as
+- Workbench displays the paged object list as it arrives and refreshes search as
   names and values are read. Its type filters include analog, binary, schedules,
-  calendars, files and logs. The Mac preview provides text search over its
-  loaded inventory, with the limitations in the [Mac preview guide](MAC_PREVIEW.md).
+  calendars, files and logs.
 
-The default discovery window is 30 seconds. Windows accepts 5–120 seconds;
-the Mac preview and engine accept 1–120 seconds. Triggering discovery again
+Both interfaces accept a discovery window of 5–120 seconds, defaulting to 30. The engine accepts 1–120 seconds. Triggering discovery again
 replaces the active scan. Cancel retains discoveries already received.
 Disconnect or closing also interrupts active discovery. On Windows, selecting
 an object can interrupt background enrichment to load its properties.
@@ -173,8 +169,7 @@ Present Value action.
 
 Windows advanced property controls accept standard names or proprietary numeric
 property IDs and an optional array index. Read present value explicitly targets
-the selected object's present-value property. The Mac preview exposes additional
-selectors through Advanced typed operation. Displaying an object type or
+the selected object's present-value property. On Mac these fields are under **Advanced tools**. Displaying an object type or
 property does not guarantee that the remote peer implements it.
 
 ## 6. Editing and command priorities
@@ -192,8 +187,7 @@ device/object instance numbers, recognized IPv4 address properties and supported
 primitive lists. List editing preserves the existing element types and count.
 Names can be entered as plain text. An instance-number edit preserves object
 type. Device identifier changes update the application's bound identity from the
-result. The Mac preview uses a selected-property value field and contextual
-choices rather than reproducing every WPF editor control.
+result. Mac also provides typed editors for supported properties.
 
 Known read-only properties are protected. Conditional input overrides require
 appropriate Out_Of_Service state. A successful read is not treated as permission
@@ -218,10 +212,9 @@ requires confirmation. The application uses the reported present-value
 type. **Priority 6 is visible for diagnosis but reserved against operator writes
 and relinquishment.** Relinquish sends NULL at an explicit priority.
 
-The Mac grid shows observed values. Use the Mac property editor to write or
-relinquish one explicit priority.
+The Mac priority bar supports staged writes and selected-cell relinquishment.
 
-Windows also supports selected-object bulk writes with exact targets and
+Both desktops support selected-object bulk writes with exact targets and
 priorities previewed before sending. Writes are independent, stop at the first
 failure, and do not roll back earlier acknowledgments. Acknowledgment does not
 prove that a commanded value becomes the effective present value: another
@@ -242,16 +235,13 @@ schedules itself. The structured Schedule editor handles:
 - Exception_Schedule entries with date patterns, date ranges, week/day recurrence
   or Calendar references, event priorities and time/value transitions.
 
-Windows includes a seven-day visual block view with drag, move and resize,
-exact transition editing, visual exception controls and date controls. Mac uses
-daily transition tables, exact time fields and a Set time block action; its
-exception schedule is edited as typed JSON, not the Windows visual exception UI.
+Both desktops provide a seven-day block view with drag, move and resize,
+exact transitions, exception rules and effective dates.
 
 ### Calendar objects
 
-Calendar editing supports date patterns, inclusive date ranges and recurring
-month/week/weekday rules. Windows provides a month/rule editor. Mac provides an
-editable rule-list workflow with add, update and remove actions.
+Both desktops provide a month view and a rule editor for dates, inclusive
+ranges and recurring month/week/weekday rules.
 
 ### Saving structured values
 
@@ -270,7 +260,7 @@ The adapter bounds each daily schedule and each exception's time/value list to
 ## 8. Watches, COV and trends
 
 Add an object present value or selected property/array element to a watch.
-Windows can add selected objects; Mac adds the selected property. Watch identity
+Both desktops support selected objects and individual property selectors. Watch identity
 includes the device binding, object, property and optional array index.
 
 - Read watches on demand or poll at a 1–3,600 second interval.
@@ -302,10 +292,7 @@ are labeled Not captured rather than invented as historical values. See the
 [priority baseline guide](PRIORITY_BASELINES.md). This is an observation comparison, not
 a complete controller backup or a restore operation.
 
-Windows provides baseline load/save, a differences table and differences CSV
-export. Mac retains the baseline in the workspace and presents comparison JSON
-in Tools & diagnostics, where the result can be exported. It does not provide the
-separate Windows baseline-file buttons or differences table.
+Both desktops support separate baseline files, a differences table and CSV export.
 
 Version 1 JSON workspaces store connection configuration, watch definitions and
 the captured baseline. Loading requires an offline session and does not connect,
@@ -316,11 +303,11 @@ selectors, unsupported versions and oversized imports are rejected.
 | Data | Windows export | Mac preview export |
 | --- | --- | --- |
 | Workspace | JSON | JSON |
-| Standalone baseline | JSON | Baseline retained in workspace |
-| Snapshot differences | CSV | Comparison result JSON |
-| Selected object's properties | CSV | JSON |
+| Standalone baseline | JSON | JSON |
+| Snapshot differences | CSV | CSV |
+| Selected object's properties | CSV | CSV |
 | Watch sample history | CSV | CSV |
-| Activity | CSV | JSON |
+| Activity | CSV | CSV |
 | Diagnostics/results | JSON | JSON |
 | Device property database | JSON | JSON |
 | File content | Binary stream or base64 record-array JSON | Binary stream or base64 record-array JSON |
@@ -351,11 +338,7 @@ receiver or automatic alarm acknowledgment system.
 
 ReadRange reads bounded list/log data **by position**, with starting position at
 least 1 and count 1–256. Returned information includes item count, flags, optional
-first sequence number, formatted value and encoded data. Windows exposes object,
-property and range controls. The Mac convenience action reads the selected
-object's log-buffer; its label says starting sequence, but the engine request is
-by position. Other selectors can use its advanced operation. Sequence-based and
-time-based ReadRange selection are not exposed by this adapter.
+first sequence number, formatted value and encoded data. Both desktops provide selector and range controls.
 
 Reading a Trend Log's remote buffer and plotting locally collected watch samples
 are separate capabilities; neither promises complete historical recovery.
@@ -371,8 +354,7 @@ that reads advance and returned offsets match the requested offsets.
 
 Upload preflights the File object's observed Read_Only/access-method information
 and requires target confirmation. An unknown access policy may still require
-an explicit remote service attempt in the Windows workflow; Mac's convenience
-upload requires a known matching observed method. Upload overwrites from its
+an explicit remote service attempt with the selected mode. Upload overwrites from its
 starting position and **does not truncate trailing remote data**. It is not
 atomic: acknowledged blocks remain written after interruption. Download and
 compare to verify an upload's final content. Transferring a File object does not
@@ -419,8 +401,7 @@ guidance while retaining technical reason/code/invoke-ID context. Unsupported
 service guidance is provided for COV, event reads and ReadRange. Unknown errors
 remain unknown rather than being assigned a guessed cause. An unsupported
 service does not by itself force a disconnect or application-level retry.
-Mac surfaces operation errors in its dialog/activity workflow, but does not
-reproduce the Windows expandable operation-alert dialog.
+Mac displays expandable technical details and offers an explicit read retry for a local UDP send failure.
 
 ## 13. Cancellation, recovery and data handling
 
@@ -466,7 +447,7 @@ Smaller peer/APDU/transport limits and errors can stop an operation earlier.
 | Engine COV lifetime argument | 0–3,600 seconds; 0 cancels |
 | Buffered COV notifications | 256; dropped/lost observations counted |
 | Received APDU metadata rows | 1,000 |
-| Activity rows | Windows 1,000; Mac preview 2,000 |
+| Activity rows | 1,000 |
 | Workspace/baseline input files | 16 MiB |
 | Workspace baseline observations | 50,000 |
 | File transfer data / device export data | 16 MiB application guard |
@@ -477,33 +458,20 @@ Smaller peer/APDU/transport limits and errors can stop an operation earlier.
 | Weekly transitions per day / exception time values | 256 / 256 |
 | Schedule exceptions / Calendar entries | 256 / 1,024 |
 | Offline selector normalization request | 64 selectors |
-| Mac advanced JSON argument text | 512 KiB, also subject to IPC limits |
 
 ## 15. Platform feature matrix
 
-“Implemented” below describes available source/control paths. Every Mac row
-remains **untested on Mac hardware**. Windows and Mac do not have identical UI
-or export formats.
+Both interfaces expose Explorer, Watch & trends, Snapshots, Events, Object
+management, Files & device, Diagnostics and Activity. They share the workspace
+and baseline formats. See the [Mac workspace validation](releases/mac-workspace-preview.md)
+for the controls exercised with synthetic devices and the live IPv4 read check.
 
-| Capability | Windows WPF | Mac Avalonia preview |
-| --- | --- | --- |
-| IPv4, foreign device, MS/TP, IPv6 and SC configuration | Implemented | Implemented; hardware/network use untested |
-| Discovery, cancellation, inventory enrichment and search | Implemented; router tree and type filters | Implemented; device list and text search |
-| Property inspector and typed selected-property write | Implemented; dedicated controls | Implemented; value field/context choices |
-| Arbitrary property/array selector | Advanced property controls | Advanced typed-operation JSON |
-| Priority inspection and explicit-priority writes | Implemented | Implemented |
-| Multi-cell priority staging and relinquish-all | Implemented | No equivalent dedicated control |
-| Selected-object bulk write | Implemented with preview | No equivalent dedicated control |
-| Weekly schedule and timed blocks | Visual seven-day drag/resize editor | Daily transition table and exact block fields |
-| Schedule exceptions | Visual rule/transition editor | Typed JSON |
-| Calendar | Month/rule editor | Rule list |
-| Polling, object COV, watch samples and numeric trends | Implemented | Implemented |
-| Workspace/baseline comparison | Dedicated Snapshots tab and file controls | Workspace baseline and comparison JSON |
-| Active events, acknowledgment and range reads | Implemented | Implemented; log-buffer convenience action |
-| File transfers and device/object management | Implemented | Implemented |
-| Diagnostics and local activity | Implemented | Implemented |
-| Generic typed engine-operation console | No general console; task-specific advanced controls | Implemented |
-| Package installation/runtime verification | MSI payload checks; Windows desktop checks | Bundle cross-build and headless checks on Windows only |
+| Platform | Runtime evidence |
+| --- | --- |
+| Windows x64 | WPF reference, eight-page fixture audit and live IPv4 Device reads |
+| Apple Silicon | Native window, eight-page fixture audit, live IPv4 discovery and Device reads |
+| Intel Mac | Packaging target. Native runtime remains unverified |
+
 
 ## 16. Engine operation inventory
 
@@ -550,9 +518,8 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.27 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.27) record the source revision,
-package checks, Windows desktop checks, and Mac interface checks run headlessly
-on Windows. Workbench v0.2.27 ships engines rebuilt with Go 1.27.5.
+The [v0.2.28 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.28) record the source revision,
+package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.
 The [v0.2.20](releases/0.2.20.json), [v0.2.21](releases/0.2.21.json), and
@@ -564,10 +531,7 @@ reading a real device. It records the behavior of that version and workflow.
 
 ![Actual Windows application reading a remote object's properties](images/windows-explorer.png)
 
-The Mac archives were verified for architecture, executable permissions and ad
-hoc bundle signatures. Native Mac runtime, serial and network qualification
-remain unverified. Interface fixture checks do not establish device
-interoperability or standards certification.
+Apple Silicon runtime checks used the native interface and compiled engine. Physical serial, IPv6 and Secure Connect qualification remains open.
 
 No additional controller writes, firmware installation, lab reconfiguration or
 protocol qualification was performed to write this documentation. Inspection and
@@ -584,7 +548,7 @@ guarantee that a device returned all requested information.
 - [Shared IPC client](../desktop/BACnetExplorer/EngineClient.cs),
   [edit policy](../desktop/BACnetExplorer/PropertyEditPolicy.cs),
   [value editors](../desktop/BACnetExplorer/PropertyValueEditor.cs).
-- The [v0.2.27 Mac source](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.27/desktop/CrossPlatform) implements the released preview. The [current Mac workspace](../desktop/CrossPlatform/MainWindow.axaml) and its [event handlers](../desktop/CrossPlatform/MainWindow.axaml.cs) implement the eight-tab interface.
+- The [Mac workspace](../desktop/CrossPlatform/MainWindow.axaml) and its [event handlers](../desktop/CrossPlatform/MainWindow.axaml.cs) implement the eight-tab interface.
 - [Adapter dispatch and read/write behavior](../cmd/bacnet-explorer-engine/backend.go),
   [request lifecycle](../cmd/bacnet-explorer-engine/main.go),
   [management/file services](../cmd/bacnet-explorer-engine/tools.go),

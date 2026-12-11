@@ -1,4 +1,4 @@
-# Unreleased macOS workspace
+# macOS workspace in v0.2.28
 
 The Mac interface now follows the Windows v0.2.27 workspace. The device tree,
 connection controls, and status line stay visible as you switch between the eight tabs.

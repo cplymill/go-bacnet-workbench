@@ -5,6 +5,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-11
+
 - On macOS, show Local Network guidance when a UDP send reports an unreachable
   host, and offer an explicit retry for reads and discovery.
 - Require a selected priority cell before relinquishing on Mac. Keep commands
