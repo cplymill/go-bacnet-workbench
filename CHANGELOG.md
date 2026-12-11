@@ -5,6 +5,16 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-11
+
+- Distribute separate **Mac-Apple-Silicon.dmg** and **Mac-Intel.dmg** downloads.
+  Open the image and drag Workbench onto Applications. Both Mac apps use
+  ad hoc signing and have not been notarized.
+- Update the Windows installer and bundled engines to 0.2.32.
+
+- Label Mac builds **Apple Silicon** or **Intel** in About. Add a macOS
+  packaging command for disk images with an Applications shortcut.
+
 ## [0.2.31] - 2026-12-11
 
 - Match PV1 through PV16 in saved baselines, workspaces, property exports and

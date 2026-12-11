@@ -10,7 +10,7 @@ and compiled BACnet engine; Go and .NET are not required to use it.
 
 To update Windows, close Workbench and run the newer MSI. For Apple Silicon
 and Intel downloads, installation and release-specific limitations, see the
-[macOS preview guide](docs/MAC_PREVIEW.md).
+[Mac installation guide](docs/MAC_PREVIEW.md).
 
 Start with the [user guide](docs/USER_GUIDE.md) for discovery, property editing,
 watches, snapshots and exports. The [product specification](docs/SPECIFICATION.md)
@@ -66,5 +66,5 @@ included SDK. Ordinary application contributors can modify the C# interface and
 use the official compiled engine.
 
 See [Contributing](CONTRIBUTING.md) for local checks and release workflow. The
-[v0.2.31 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.31) identify the shipped
+[v0.2.32 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.32) identify the shipped
 packages, checksums and validation.

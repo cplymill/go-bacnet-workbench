@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.31
+**Released version covered:** 0.2.32
 
-**Application source:** [v0.2.31 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.31)
+**Application source:** [v0.2.32 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.32)
 
 **Primary application:** Windows x64 desktop
 
-**Additional distribution:** macOS desktop preview, Apple Silicon and Intel
+**Additional distribution:** macOS desktop, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.31 source.
+This specification describes application behavior in the 0.2.32 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.31-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.31-osx-arm64-PREVIEW.zip` | Apple Silicon preview |
-| macOS Intel | `GoBACnetWorkbench-0.2.31-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
+| Windows x64 | `GoBACnetWorkbench-0.2.32-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.32-Mac-Apple-Silicon.dmg` | Apple Silicon disk image |
+| macOS Intel | `GoBACnetWorkbench-0.2.32-Mac-Intel.dmg` | Intel disk image |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -72,8 +72,8 @@ for the official standalone package. Serial adapter drivers and permission to
 open the selected network/serial resources remain environment requirements.
 
 Both Mac builds use **Go BACnet Workbench** for the application menu and window title.
-Mac archives include the self-contained interface, native libraries, engine,
-license notices and preview instructions in an `.app` distribution. The bundle
+Each Mac disk image includes an Applications shortcut and a self-contained
+app with the interface, native libraries, engine and license notices. The bundle
 declares macOS 14 as its minimum version; this is a packaging target, not a tested
 compatibility result. The Mac packages have an ad hoc signature and have not
 received Developer ID signing or notarization. macOS may
@@ -83,7 +83,7 @@ architectures listed above. Updates are downloaded and installed manually.
 The published [release](https://github.com/cplymill/go-bacnet-workbench/releases/latest)
 includes SHA-256 checksums for the three application downloads.
 See the [Windows user guide](USER_GUIDE.md#install-or-update) and
-[Mac preview guide](MAC_PREVIEW.md) for installation and update steps.
+[Mac installation guide](MAC_PREVIEW.md) for installation and update steps.
 
 ## 3. Connections and transports
 
@@ -303,7 +303,7 @@ join an MS/TP ring or restart live subscriptions. Rediscovery refreshes live
 bindings. Sample history is not a workspace historian. Duplicate watch/baseline
 selectors, unsupported versions and oversized imports are rejected.
 
-| Data | Windows export | Mac preview export |
+| Data | Windows export | Mac export |
 | --- | --- | --- |
 | Workspace | JSON | JSON |
 | Standalone baseline | JSON | JSON |
@@ -474,7 +474,7 @@ for the controls exercised with synthetic devices and the live IPv4 read check.
 | --- | --- |
 | Windows x64 | WPF reference, eight-page fixture audit and live IPv4 Device reads |
 | Apple Silicon | Native window, eight-page fixture audit, live IPv4 discovery and Device reads |
-| Intel Mac | Packaging target. Native runtime remains unverified |
+| Intel Mac | Native page renders and offline desktop checks on an Intel macOS runner |
 
 
 ## 16. Engine operation inventory
@@ -522,7 +522,7 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.31 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.31) record the source revision,
+The [v0.2.32 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.32) record the source revision,
 package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.

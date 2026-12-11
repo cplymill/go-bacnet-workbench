@@ -9,7 +9,7 @@
     <AssemblyTitle>Go BACnet Workbench</AssemblyTitle>
     <Product>Go BACnet Workbench</Product>
     <Copyright>© 2026 Clayton Plymill</Copyright>
-    <Version>0.2.31</Version>
+    <Version>0.2.32</Version>
     <AvaloniaVersion>12.1.2</AvaloniaVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>

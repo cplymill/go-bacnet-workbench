@@ -10,7 +10,7 @@
     <AssemblyTitle>Go BACnet Workbench</AssemblyTitle>
     <Copyright>© 2026 Clayton Plymill</Copyright>
     <RootNamespace>BACnetExplorer</RootNamespace>
-    <Version>0.2.31</Version>
+    <Version>0.2.32</Version>
     <Product>Go BACnet Workbench</Product>
     <Description>BACnet network troubleshooting and commissioning with Go BACnet Stack</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
