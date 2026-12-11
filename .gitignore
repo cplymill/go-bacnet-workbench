@@ -19,6 +19,7 @@
 *.tar
 *.gz
 *.app/
+*.dmg
 *.dSYM/
 __pycache__/
 *.pyc

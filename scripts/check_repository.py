@@ -15,7 +15,7 @@ ROOT_FILES = {
 }
 ROOT_DIRECTORIES = {".github", ".githooks", "cmd", "desktop", "docs", "scripts"}
 FORBIDDEN_SUFFIXES = {
-    ".exe", ".dll", ".so", ".dylib", ".a", ".lib", ".pdb", ".msi", ".zip",
+    ".exe", ".dll", ".so", ".dylib", ".a", ".lib", ".pdb", ".msi", ".dmg", ".zip",
     ".7z", ".tar", ".gz", ".pem", ".key", ".pfx", ".p12", ".pcap", ".pcapng",
 }
 SUBJECT = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_.-]+\))?!?: \S.*$")

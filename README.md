@@ -10,7 +10,7 @@ and compiled BACnet engine; Go and .NET are not required to use it.
 
 To update Windows, close Workbench and run the newer MSI. For Apple Silicon
 and Intel downloads, installation and release-specific limitations, see the
-[macOS preview guide](docs/MAC_PREVIEW.md).
+[Mac installation guide](docs/MAC_PREVIEW.md).
 
 Start with the [user guide](docs/USER_GUIDE.md) for discovery, property editing,
 watches, snapshots and exports. The [product specification](docs/SPECIFICATION.md)

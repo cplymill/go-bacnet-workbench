@@ -5,6 +5,9 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Label Mac builds **Apple Silicon** or **Intel** in About. Add a macOS
+  packaging command for disk images with an Applications shortcut.
+
 ## [0.2.31] - 2026-12-11
 
 - Match PV1 through PV16 in saved baselines, workspaces, property exports and

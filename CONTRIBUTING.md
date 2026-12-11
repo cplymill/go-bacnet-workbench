@@ -107,8 +107,20 @@ controller or making new protocol-certification claims.
 3. Create an annotated SemVer tag, for example `git tag -a v0.2.22 <commit> -m
    "Workbench 0.2.22: describe the change"`, and push that tag. Release CI verifies
    annotation, SemVer, main ancestry and the corresponding changelog entry.
-4. Publish GitHub Release notes and verified packages with checksums. Keep Windows
-   primary and label Mac builds untested until Mac runtime validation exists.
+4. For each verified Mac app, run the following on macOS with Python 3.11 or
+   newer, using the app from the corresponding build.
+
+   ```sh
+   python3 scripts/package_mac.py "/path/to/Go BACnet Workbench.app" --output bin/release
+   ```
+
+   This creates and mounts a read-only DMG, checks the bundled app and
+   Applications shortcut, then prints the final SHA-256. Use the generated
+   `Mac-Apple-Silicon.dmg` and `Mac-Intel.dmg` filenames for distribution.
+   Include the actual app signing, notarization and native testing status in
+   the release notes. Disk image creation does not provide notarization.
+5. Publish GitHub Release notes and verified packages with checksums. Keep Windows
+   primary.
    Check the user-facing steps against the exact packaged build. Record package
    inspection, automated fixtures, and any native tests separately in the
    release evidence. See [v0.2.25](docs/releases/0.2.25.json) for an example.

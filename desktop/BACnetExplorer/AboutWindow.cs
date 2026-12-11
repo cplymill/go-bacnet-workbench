@@ -15,7 +15,7 @@ internal sealed class AboutWindow : Window
     internal static string AppVersion => typeof(AboutWindow).Assembly.GetName().Version!.ToString(3);
 
     private static string Platform => OperatingSystem.IsMacOS()
-        ? RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "macOS preview · Apple Silicon" : "macOS preview · Intel"
+        ? RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "macOS · Apple Silicon" : "macOS · Intel"
         : $"{(OperatingSystem.IsWindows() ? "Windows" : "Desktop")} · {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
 
     internal AboutWindow()
