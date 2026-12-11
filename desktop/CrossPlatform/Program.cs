@@ -18,6 +18,12 @@ internal static class Program
 
 public sealed class WorkbenchApp : Application
 {
+    public WorkbenchApp()
+    {
+        // macOS builds the application menu before the main window opens.
+        Name = "Go BACnet Workbench";
+    }
+
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Light;

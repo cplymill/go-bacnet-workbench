@@ -11,6 +11,8 @@ internal static class PageChecks
     internal static void Run(string? directory = null, string? explorerImage = null)
     {
         var window = TestWindow.Open();
+        if (Application.Current?.Name != "Go BACnet Workbench")
+            throw new InvalidOperationException($"Unexpected Mac application name '{Application.Current?.Name}'.");
         var tabs = window.FindControl<TabControl>("Tabs")!;
         var pages = tabs.Items.Cast<TabItem>().ToArray();
         if (!pages.Select(page => page.Header as string).SequenceEqual(Headers))
