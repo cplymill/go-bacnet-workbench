@@ -1,7 +1,7 @@
 # macOS preview
 
 Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) archive from the
-[v0.2.28 release](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.28).
+[v0.2.29 release](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.29).
 Extract the ZIP and copy **Go BACnet Workbench.app** to Applications. To update,
 quit Workbench and replace the previous copy. The bundles target macOS 14 or
 later and include the runtime, engine and license notices. The preview uses ad

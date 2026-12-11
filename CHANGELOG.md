@@ -5,6 +5,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-11
+
 - Give Mac grid values more room and show full text on hover.
 - Show weekdays by name in compound date-time previews. Explain invalid
   hexadecimal input and identify the failing Base64 record before upload.

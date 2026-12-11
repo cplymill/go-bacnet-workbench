@@ -1,4 +1,4 @@
-# Desktop changes for the next release
+# Desktop changes in v0.2.29
 
 ## Connections
 
