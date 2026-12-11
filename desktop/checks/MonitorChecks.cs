@@ -61,6 +61,13 @@ internal static class MonitorChecks
     {
         // Construct the real controls without showing a window or firing Loaded/network initialization.
         var window = new MainWindow();
+        Check(window.FindName("AboutButton") is Button { Content: "About" }, "Missing About command.");
+        var about = new AboutWindow();
+        var version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        if (about.Title != "About Go BACnet Workbench" || about.Content is not StackPanel content ||
+            !content.Children.OfType<TextBlock>().Any(block => block.Text?.StartsWith($"Version {version} · ") == true))
+            throw new InvalidOperationException("About must show the running Workbench version.");
+        about.Close();
         var monitor = (Button)window.FindName("MonitorButton");
         var empty = Field<ObservableCollection<Watch>>(window, "watches");
         Check(!monitor.IsEnabled, "Polling enabled with no watches.");

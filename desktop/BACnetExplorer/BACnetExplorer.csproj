@@ -7,8 +7,10 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>GoBACnetWorkbench</AssemblyName>
+    <AssemblyTitle>Go BACnet Workbench</AssemblyTitle>
+    <Copyright>© 2026 Clayton Plymill</Copyright>
     <RootNamespace>BACnetExplorer</RootNamespace>
-    <Version>0.2.29</Version>
+    <Version>0.2.30</Version>
     <Product>Go BACnet Workbench</Product>
     <Description>BACnet network troubleshooting and commissioning with Go BACnet Stack</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

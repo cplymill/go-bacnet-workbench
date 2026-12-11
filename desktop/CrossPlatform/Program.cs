@@ -18,8 +18,24 @@ internal static class Program
 
 public sealed class WorkbenchApp : Application
 {
+    public WorkbenchApp()
+    {
+        // macOS builds the application menu before the main window opens.
+        Name = AboutWindow.ProductName;
+    }
+
     public override void Initialize()
     {
+        var menu = new NativeMenu();
+        var about = new NativeMenuItem(AboutWindow.Caption);
+        about.Click += (_, _) =>
+        {
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow owner })
+                owner.OpenAbout();
+        };
+        menu.Items.Add(about);
+        NativeMenu.SetMenu(this, menu);
+
         RequestedThemeVariant = ThemeVariant.Light;
         Styles.Add(new FluentTheme());
         Styles.Add(new StyleInclude(new Uri("avares://GoBACnetWorkbench/"))

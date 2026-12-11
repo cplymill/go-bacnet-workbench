@@ -1,6 +1,6 @@
 # Workbench user guide
 
-These steps describe the Windows v0.2.29 release. The [Mac preview guide](MAC_PREVIEW.md)
+These steps describe the Windows v0.2.30 release. The [Mac preview guide](MAC_PREVIEW.md)
 covers its different controls. The [product specification](SPECIFICATION.md) lists
 supported transports, feature differences and limits.
 
@@ -10,6 +10,9 @@ Download and run the Windows x64 MSI from [GitHub Releases](https://github.com/c
 The MSI installs Workbench for the current user and includes the runtime and
 compiled engine. To upgrade, close Workbench and run the newer MSI. Workbench
 currently requires a manual download and install.
+
+Select **About** beside **Open workspace** to check the installed version,
+platform and licensing details. You can do this while offline.
 
 ## Connect and find points
 

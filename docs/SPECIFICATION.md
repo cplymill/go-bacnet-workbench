@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.29
+**Released version covered:** 0.2.30
 
-**Application source:** [v0.2.29 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.29)
+**Application source:** [v0.2.30 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.30)
 
 **Primary application:** Windows x64 desktop
 
 **Additional distribution:** macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.29 source.
+This specification describes application behavior in the 0.2.30 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.29-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.29-osx-arm64-PREVIEW.zip` | Apple Silicon preview |
-| macOS Intel | `GoBACnetWorkbench-0.2.29-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
+| Windows x64 | `GoBACnetWorkbench-0.2.30-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.30-osx-arm64-PREVIEW.zip` | Apple Silicon preview |
+| macOS Intel | `GoBACnetWorkbench-0.2.30-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -71,6 +71,7 @@ uninstall through Windows Apps. Installing Go or .NET separately is unnecessary
 for the official standalone package. Serial adapter drivers and permission to
 open the selected network/serial resources remain environment requirements.
 
+Both Mac builds use **Go BACnet Workbench** for the application menu and window title.
 Mac archives include the self-contained interface, native libraries, engine,
 license notices and preview instructions in an `.app` distribution. The bundle
 declares macOS 14 as its minimum version; this is a packaging target, not a tested
@@ -518,7 +519,7 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.29 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.29) record the source revision,
+The [v0.2.30 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.30) record the source revision,
 package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.
