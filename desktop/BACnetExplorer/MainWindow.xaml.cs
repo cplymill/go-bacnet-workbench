@@ -1463,17 +1463,15 @@ public partial class MainWindow : Window
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
-    private static string? SavePath(string name, string filter)
+    private static string SavePath(string name, string filter)
     {
         var dialog = new SaveFileDialog { FileName = name, Filter = filter, AddExtension = true };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowDialog() == true ? dialog.FileName : throw new OperationDeclinedException();
     }
     private bool DiscardChanges() => !dirty || MessageBox.Show(this, "The workspace has unsaved configuration, watches or a baseline. Discard these changes?", "Unsaved workspace", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     private async void SaveWorkspace(object sender, RoutedEventArgs e) => await Run("Save workspace", () =>
     {
         var path = SavePath(workspacePath ?? "workspace.bacnet.json", "BACnet workspace|*.bacnet.json");
-        if (path == null)
-            return Task.CompletedTask;
         var workspace = new Workspace { Connection = Profile(), Watches = watches.Select(w => new Watch { Device = w.Device, Caption = w.Caption, Object = w.Object, Property = w.Property, Index = w.Index }).ToList(), Baseline = baseline };
         workspace.Connection.ConfirmJoin = false;
         SaveAtomic(path, WorkbenchExport.SaveDocument(workspace, workspace.Baseline));
@@ -1487,10 +1485,10 @@ public partial class MainWindow : Window
         if (connected)
             throw new InvalidOperationException("Disconnect before loading a workspace.");
         if (!DiscardChanges())
-            return;
+            throw new OperationDeclinedException();
         var dialog = new OpenFileDialog { Filter = "BACnet workspace|*.bacnet.json|JSON|*.json" };
         if (dialog.ShowDialog(this) != true)
-            return;
+            throw new OperationDeclinedException();
         var workspace = JsonSerializer.Deserialize<Workspace>(ReadBounded(dialog.FileName), EngineClient.Json) ?? throw new InvalidDataException("Invalid workspace.");
         if (workspace.Version != 1 || workspace.Watches == null || workspace.Connection == null || workspace.Baseline == null || workspace.Watches.Count > 64 || workspace.Baseline.Count > Snapshot.MaximumObservations)
             throw new InvalidDataException("Workspace version or limits are invalid.");
@@ -1521,12 +1519,12 @@ public partial class MainWindow : Window
         dirty = false;
         Status.Text = "Workspace loaded offline. Connect and rediscover to refresh bindings.";
     });
-    private async void SaveBaseline(object sender, RoutedEventArgs e) => await Run("Save baseline", () => { var path = SavePath("baseline.json", "JSON|*.json"); if (path != null) SaveAtomic(path, WorkbenchExport.SaveDocument(baseline, baseline)); return Task.CompletedTask; });
+    private async void SaveBaseline(object sender, RoutedEventArgs e) => await Run("Save baseline", () => { var path = SavePath("baseline.json", "JSON|*.json"); SaveAtomic(path, WorkbenchExport.SaveDocument(baseline, baseline)); return Task.CompletedTask; });
     private async void LoadBaseline(object sender, RoutedEventArgs e) => await Run("Load baseline", () =>
     {
         var dialog = new OpenFileDialog { Filter = "JSON|*.json" };
         if (dialog.ShowDialog(this) != true)
-            return Task.CompletedTask;
+            throw new OperationDeclinedException();
         var rows = JsonSerializer.Deserialize<List<PropertyRow>>(ReadBounded(dialog.FileName), EngineClient.Json) ?? throw new InvalidDataException("Invalid baseline.");
         Snapshot.Validate(rows);
         baseline = rows;
@@ -1544,8 +1542,6 @@ public partial class MainWindow : Window
     private static void ExportCsv(string name, IEnumerable<IEnumerable<object?>> rows)
     {
         var path = SavePath(name, "CSV|*.csv");
-        if (path == null)
-            return;
         SaveAtomic(path, string.Join("\r\n", rows.Select(row => string.Join(",", row.Select(CsvCell)))) + "\r\n");
     }
     private async void ExportProperties(object sender, RoutedEventArgs e) => await Run("Export properties", () => { ExportCsv("properties.csv", new[] { new object?[] { "Device", "Object", "Property", "Index", "Value", "Type", "Error", "Raw", "Observed UTC", "Readable value", "Readable error", "Object description", "Property name" } }.Concat(properties.Select(r => new object?[] { r.Device, r.Object, r.Property, r.Index, r.Value, r.Type, r.Error, r.Raw, r.At.ToString("O"), r.DisplayValue, r.DisplayError, BacnetDisplay.ObjectReference(r.Object), r.DisplayName }))); return Task.CompletedTask; });

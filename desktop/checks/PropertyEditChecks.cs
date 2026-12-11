@@ -4,10 +4,32 @@ internal static class PropertyEditChecks
 {
     internal static void Run()
     {
-        static PropertyRow Row(string id, string property, string type = "enumerated", string value = "enumerated:1", string device = "peer-A", uint? index = null) => new() { Device = device, Object = id, Property = property, Type = type, Value = value, Raw = "9101", Index = index };
-        static PropertyRow Priorities(string id, string device = "peer-A", int count = 16) => new() { Device = device, Object = id, Property = "priority-array", Type = "null", Value = "null", Raw = "00", Elements = Enumerable.Repeat("null", count).ToArray() };
+        static PropertyRow Row(string id, string property, string type = "enumerated", string value = "enumerated:1", string device = "peer-A", uint? index = null) => new()
+        {
+            Device = device,
+            Object = id,
+            Property = property,
+            Type = type,
+            Value = value,
+            Raw = "9101",
+            Index = index
+        };
+        static PropertyRow Priorities(string id, string device = "peer-A", int count = 16) => new()
+        {
+            Device = device,
+            Object = id,
+            Property = "priority-array",
+            Type = "null",
+            Value = "null",
+            Raw = "00",
+            Elements = Enumerable.Repeat("null", count).ToArray()
+        };
         static PropertyEditAccess Access(PropertyRow row, params PropertyRow[] context) => PropertyEditPolicy.Assess(row, context.Prepend(row));
-        static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+        static void Check(bool condition, string message)
+        {
+            if (!condition)
+                throw new InvalidOperationException(message);
+        }
 
         Check(!new PropertyRow { Raw = "9101" }.CanEdit, "Readable must not imply editable.");
         foreach (var property in new[] { "object-type", "property-list", "priority-array", "current-command-priority" })
@@ -43,11 +65,21 @@ internal static class PropertyEditChecks
         Check(Access(Row("17:1", "exception-schedule")).UseEditor, "Exceptions use visual editor.");
         Check(Access(Row("17:1", "schedule-default")).CanEdit, "Schedule default also has a direct value editor without a datatype choice.");
         Check(Access(Row("6:1", "date-list")).UseEditor, "Calendar uses visual editor.");
+        foreach (var empty in new[] { Row("6:1", "date-list"), Row("17:1", "exception-schedule") })
+        {
+            empty.Raw = "";
+            empty.Value = "";
+            var access = Access(empty);
+            Check(access.UseEditor && !access.CanEdit && !access.CanAttempt, "An empty list needs its dedicated editor only.");
+            empty.Error = "Read denied";
+            Check(!Access(empty).UseEditor, "Failed list reads must stay unavailable.");
+        }
         Check(!Access(Row("6:1", "present-value")).CanEdit, "Calendar PV is calculated.");
         Check(!Access(Row("4:1", "priority-array", index: 1)).CanAttempt, "Priority-array elements cannot be written directly.");
         Check(!Access(Row("4:1", "priority-array", index: 0)).CanAttempt, "Priority-array length cannot be written.");
         Check(Access(Row("2:1", "state-text", index: 0)).CanEdit, "A supported array size can be edited where resizing is allowed.");
-        var failed = Row("4:1", "present-value"); failed.Error = "Read denied";
+        var failed = Row("4:1", "present-value");
+        failed.Error = "Read denied";
         Check(!Access(failed, Priorities("4:1")).CanEdit && !Access(failed).CanAttempt, "Read error disables write affordances.");
         var batchInput = Row("3:6", "present-value");
         var otherInput = Row("3:6", "present-value", device: "peer-B");
@@ -55,7 +87,10 @@ internal static class PropertyEditChecks
         Check(batchInput.CanEdit && !otherInput.CanEdit, "Batch policy must preserve per-peer state isolation.");
         static void Rejected(Action attempt)
         {
-            try { attempt(); }
+            try
+            {
+                attempt();
+            }
             catch (InvalidOperationException) { return; }
             throw new InvalidOperationException("Write preflight unexpectedly allowed the request.");
         }
@@ -72,7 +107,9 @@ internal static class PropertyEditChecks
         Check(!Access(Row("8:1", "vendor-identifier")).CanEdit, "Device Vendor Identifier is explicitly read-only.");
         Check(!Access(Row("8:1", "model-name")).CanEdit, "Device Model Name is explicitly read-only.");
         Check(!Access(Row("43:1", "object-name")).CanEdit, "Honor object-specific read-only definitions, not a global name rule.");
-        var labels = Row("19:1", "state-text", "raw", "raw:encoded"); labels.ArrayValues = ["Off", "On"]; labels.ArrayTypes = ["character-string", "character-string"];
+        var labels = Row("19:1", "state-text", "raw", "raw:encoded");
+        labels.ArrayValues = ["Off", "On"];
+        labels.ArrayTypes = ["character-string", "character-string"];
         Check(Access(labels).CanEdit && PropertyValueEditor.WireType(labels) == "primitive-array-json", "State labels have a typed list editor.");
         Check(PropertyValueEditor.WireValue(labels, "", arrayValues: ["Stopped", "Running"]) == "[\"Stopped\",\"Running\"]", "Send list text without BACnet tag hex.");
         Rejected(() => PropertyValueEditor.WireValue(labels, "", arrayValues: ["Wrong count"]));
@@ -94,11 +131,15 @@ internal static class PropertyEditChecks
         Check(PropertyEditPolicy.FileUploadRecordMode("peer-A", "10:1", [Row("10:1", "read-only", "boolean", "true", "peer-B")]) == null, "Other peer file flags cannot establish this file's mode or rights.");
         foreach (var priority in new[] { -1, 6, 17 })
         {
-            try { PropertyEditPolicy.ValidatePriority(priority); }
+            try
+            {
+                PropertyEditPolicy.ValidatePriority(priority);
+            }
             catch (InvalidOperationException) { continue; }
             throw new InvalidOperationException("Invalid/reserved priority accepted.");
         }
-        foreach (var priority in new[] { 0, 1, 5, 7, 16 }) PropertyEditPolicy.ValidatePriority(priority);
+        foreach (var priority in new[] { 0, 1, 5, 7, 16 })
+            PropertyEditPolicy.ValidatePriority(priority);
         Console.WriteLine("PASS: property access audit matrix (readability, object/peer isolation, OOS, commandability, dedicated editors, advanced attempts reserved priority and file access).");
     }
 }

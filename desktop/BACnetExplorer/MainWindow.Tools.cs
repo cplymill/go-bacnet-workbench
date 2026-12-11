@@ -84,8 +84,6 @@ public partial class MainWindow
     {
         var peer = CurrentPeer;
         var path = SavePath($"device-{peer.Instance}.json", "JSON|*.json");
-        if (path == null)
-            return;
         var inventory = await Engine.Call("object-list", new
         {
             device = peer.Key
@@ -128,7 +126,7 @@ public partial class MainWindow
     private async void ReadRouters(object sender, RoutedEventArgs e) => await Run("Discover routers", async () => Diagnostics.Text = Pretty(await Engine.Call("routers")));
     private async void InspectBbmd(object sender, RoutedEventArgs e) => await Run("Inspect BBMD", async () => Diagnostics.Text = Pretty(await Engine.Call("bbmd", new { target = Bbmd.Text.Trim().Length > 0 ? Bbmd.Text.Trim() : DiscoveryTarget.Text.Trim() })));
     private async void ReadTraffic(object sender, RoutedEventArgs e) => await Run("Received APDU metadata", async () => Diagnostics.Text = Pretty(await Engine.Call("traffic")));
-    private async void SaveDiagnostics(object sender, RoutedEventArgs e) => await Run("Save diagnostics", () => { var path = SavePath("diagnostics.json", "JSON|*.json"); if (path != null) SaveAtomic(path, Diagnostics.Text); return Task.CompletedTask; });
+    private async void SaveDiagnostics(object sender, RoutedEventArgs e) => await Run("Save diagnostics", () => { var path = SavePath("diagnostics.json", "JSON|*.json"); SaveAtomic(path, Diagnostics.Text); return Task.CompletedTask; });
     private static string Pretty(JsonElement result) => JsonSerializer.Serialize(WorkbenchExport.Diagnostic(result), WorkbenchExport.CamelCase);
 
     private async void AcknowledgeEvent(object sender, RoutedEventArgs e) => await Run("Acknowledge alarm", async () =>
@@ -191,8 +189,6 @@ public partial class MainWindow
         var offset = (long)Integer(FileOffset, 0, int.MaxValue);
         var recordMode = RecordMode.IsChecked == true;
         var path = SavePath(recordMode ? "bacnet-records.json" : "bacnet-file.bin", recordMode ? "Base64 records JSON|*.json" : "Binary|*.bin|All files|*.*");
-        if (path == null)
-            return;
         using var stream = new MemoryStream();
         var records = new List<string>();
         long total = 0;
@@ -269,7 +265,7 @@ public partial class MainWindow
         }
         var dialog = new OpenFileDialog { Filter = recordMode ? "Base64 records JSON|*.json" : "All files|*.*" };
         if (dialog.ShowDialog(this) != true)
-            return;
+            throw new OperationDeclinedException();
         if (new FileInfo(dialog.FileName).Length > 16 * 1024 * 1024)
             throw new IOException("Upload exceeds 16 MiB.");
         var data = recordMode ? [] : File.ReadAllBytes(dialog.FileName);

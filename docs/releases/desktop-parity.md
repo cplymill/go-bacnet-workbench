@@ -27,3 +27,8 @@ Use Read names & values to request fresh observations.
 
 Activity records a declined command as canceled. Canceling a restart or
 communication control request also clears the password field.
+Canceling a file picker also records a cancellation. When the engine exits,
+the desktop retains any final response it already received.
+
+You can open an empty Calendar date list or Schedule exception list from
+the property inspector after a successful read. Failed reads remain unavailable.

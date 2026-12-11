@@ -73,7 +73,11 @@ public static class PropertyEditPolicy
     }
     private static PropertyEditAccess Assess(PropertyRow row, bool commandable, bool outOfService)
     {
-        if (row.Error.Length > 0 || row.Raw.Length == 0)
+        // A successful read of an empty list has no encoded elements. Only
+        // allow its dedicated editor, which reads the full document itself.
+        var emptyList = row.Index == null && ((row.Object.StartsWith("6:", StringComparison.Ordinal) && row.Property == "date-list")
+            || (row.Object.StartsWith("17:", StringComparison.Ordinal) && row.Property == "exception-schedule"));
+        if (row.Error.Length > 0 || (row.Raw.Length == 0 && !emptyList))
             return new("Read unavailable", "Read this property successfully before requesting a change.");
         var typeText = row.Object.Split(':')[0];
         if (!uint.TryParse(typeText, out var type))

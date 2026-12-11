@@ -5,6 +5,9 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Report canceled file pickers in Activity and open the visual editor for
+  successfully read empty Calendar and Schedule exception lists.
+- Preserve the engine's final reply if it exits immediately after responding.
 - Keep surviving Explorer selections after creating or deleting objects. Count
   only successful observations and limit the Logs filter to log objects.
 - Record declined commands as canceled, clear device passwords on cancellation,
