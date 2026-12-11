@@ -1,10 +1,11 @@
+using System.Collections.ObjectModel;
+
 namespace BACnetExplorer;
 
 public sealed partial class Peer
 {
-    private DataGridCollectionView? deviceChildren;
-
+    // The tree must receive only changes to routed devices. A filtered
+    // DataGridCollectionView also emits removal indices for hidden objects.
     [System.Text.Json.Serialization.JsonIgnore]
-    public DataGridCollectionView DeviceChildren =>
-        deviceChildren ??= new DataGridCollectionView(Children) { Filter = item => item is Peer };
+    public ObservableCollection<Peer> DeviceChildren { get; } = [];
 }

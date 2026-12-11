@@ -192,7 +192,6 @@ public partial class MainWindow : Window
         Network = (ushort)Integer(Network, 0, 65534),
         TimeoutMs = Integer(Timeout, 100, 30000),
         Retries = Integer(Retries, 0, 5),
-        ConfirmJoin = Transport.SelectedIndex == 1,
         Bbmd = Transport.SelectedIndex == 0 ? Bbmd.Text.Trim() : "",
         Ttl = Transport.SelectedIndex == 0 ? (ushort)Integer(ForeignTtl, 30, 3600) : (ushort)120,
         Ipv6Bind = Ipv6Bind.Text.Trim(),
@@ -240,14 +239,20 @@ public partial class MainWindow : Window
     private async Task ConnectAndDiscover()
     {
         if (!CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (engine == null || !engine.IsAvailable)
         {
             if (engine != null)
                 await engine.DisposeAsync();
             engine = new EngineClient();
         }
-        var result = await Engine.Call("connect", Profile());
+        var profile = Profile();
+        if (profile.Transport == "mstp" && MessageBox.Show(this,
+            $"Open {profile.Serial} at {profile.Baud} baud as manager MAC {profile.Mac}? Confirm the network, unused MAC and exclusive serial ownership before joining.",
+            "Join MS/TP trunk", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            throw new OperationDeclinedException();
+        profile.ConfirmJoin = profile.Transport == "mstp";
+        var result = await Engine.Call("connect", profile);
         peers.Clear();
         treeRoots.Clear();
         SetConnectionState(true);
@@ -269,7 +274,7 @@ public partial class MainWindow : Window
     private async Task DisconnectSession()
     {
         if (!CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (connected)
         {
             await CancelAllSubscriptions();
@@ -821,7 +826,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var result = await Engine.Call("properties", new
@@ -981,7 +986,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var retained = properties.Where(row => row.Device == peer.Key && row.Object == id).ToList();
@@ -1043,7 +1048,7 @@ public partial class MainWindow : Window
         if (property == "object-identifier" && priorityChanges.Count > 0)
         {
             if (!CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var targetTypes = new Dictionary<string, string>();

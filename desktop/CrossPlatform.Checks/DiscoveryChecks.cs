@@ -24,8 +24,30 @@ internal static class DiscoveryChecks
             await Task.Delay(10, timeout.Token);
     }
 
+    private static void CheckRoutedTree()
+    {
+        var window = new MainWindow();
+        var router = new Peer { Key = "router", Address = "fixture", Router = true, Networks = [11] };
+        var child = new Peer { Key = "child", Address = "fixture", RemoteNetwork = 11 };
+        void DiscoverPair() => Invoke(window, "MergeDiscovered", System.Text.Json.JsonSerializer.SerializeToElement(new[] { router, child }));
+        DiscoverPair();
+        var roots = Field<ObservableCollection<Peer>>(window, "treeRoots");
+        var branch = roots.Single();
+        Check(branch.DeviceChildren.Single().Key == "child", "A routed device was missing from its router.");
+        var treeChanges = 0;
+        branch.DeviceChildren.CollectionChanged += (_, _) => treeChanges++;
+        branch.Children.Add(new ObjectRow { Object = "2:1" });
+        DiscoverPair();
+        branch.Children.RemoveAt(0);
+        Check(treeChanges == 0 && branch.DeviceChildren.Count == 1, "Refreshing object rows changed the device tree.");
+        child.RemoteNetwork = 0;
+        DiscoverPair();
+        Check(branch.DeviceChildren.Count == 0 && roots.Count == 2, "A direct device remained under its router.");
+    }
+
     internal static async Task Run()
     {
+        CheckRoutedTree();
         foreach (var action in new[] { "restart", "disconnect", "disconnect-focused", "close", "close-unresponsive-watch" })
         {
             await using var engine = EngineClientChecks.Start();

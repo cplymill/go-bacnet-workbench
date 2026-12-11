@@ -1,5 +1,12 @@
 # Desktop changes for the next release
 
+## Connections
+
+Both desktops ask you to confirm the serial port, baud rate and unused
+manager MAC before joining an MS/TP trunk. Declining leaves the port closed.
+On Mac, returning to All devices and rediscovering no longer causes an index
+error when you refresh the object list.
+
 ## Explorer
 
 Windows now keeps each priority tied to its original slot when you move a

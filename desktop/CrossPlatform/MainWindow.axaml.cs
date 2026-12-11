@@ -223,7 +223,6 @@ public partial class MainWindow : Window
         Network = (ushort)Integer(Network, 0, 65534),
         TimeoutMs = Integer(Timeout, 100, 30000),
         Retries = Integer(Retries, 0, 5),
-        ConfirmJoin = Transport.SelectedIndex == 1,
         Bbmd = Transport.SelectedIndex == 0 ? (Bbmd.Text?.Trim() ?? "") : "",
         Ttl = Transport.SelectedIndex == 0 ? (ushort)Integer(ForeignTtl, 30, 3600) : (ushort)120,
         Ipv6Bind = (Ipv6Bind.Text?.Trim() ?? ""),
@@ -271,7 +270,7 @@ public partial class MainWindow : Window
     private async Task ConnectAndDiscover()
     {
         if (!await CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (engine == null || !engine.IsAvailable)
         {
             if (engine != null)
@@ -281,7 +280,8 @@ public partial class MainWindow : Window
         var profile = Profile();
         if (profile.Transport == "mstp" && !await Dialogs.Confirm(this, "Join MS/TP trunk",
             $"Open {profile.Serial} at {profile.Baud} baud as manager MAC {profile.Mac}? Confirm the network, unused MAC and exclusive serial ownership before joining."))
-            return;
+            throw new OperationDeclinedException();
+        profile.ConfirmJoin = profile.Transport == "mstp";
         var result = await Engine.Call("connect", profile);
         peers.Clear();
         treeRoots.Clear();
@@ -304,7 +304,7 @@ public partial class MainWindow : Window
     private async Task DisconnectSession()
     {
         if (!await CanLeaveInspector())
-            return;
+            throw new OperationDeclinedException();
         if (connected)
         {
             await CancelAllSubscriptions();
@@ -422,8 +422,8 @@ public partial class MainWindow : Window
         foreach (var peer in peers)
         {
             var parent = peer.RemoteNetwork == 0 ? null : peers.FirstOrDefault(p => p.Router && p.Address == peer.Address && p.Networks.Contains(peer.RemoteNetwork));
-            foreach (var router in peers.Where(p => p != parent && p.Children.Contains(peer)))
-                router.Children.Remove(peer);
+            foreach (var router in peers.Where(p => p != parent && p.DeviceChildren.Contains(peer)))
+                router.DeviceChildren.Remove(peer);
             if (parent == null)
             {
                 if (!treeRoots.Contains(peer))
@@ -432,8 +432,8 @@ public partial class MainWindow : Window
             else
             {
                 treeRoots.Remove(peer);
-                if (!parent.Children.Contains(peer))
-                    parent.Children.Add(peer);
+                if (!parent.DeviceChildren.Contains(peer))
+                    parent.DeviceChildren.Add(peer);
             }
         }
         if (focusedPeer == null)
@@ -856,7 +856,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!await CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var result = await Engine.Call("properties", new
@@ -1016,7 +1016,7 @@ public partial class MainWindow : Window
         if (priorityChanges.Count > 0 && (priorityChangePeer?.Key != peer.Key || priorityChangeObject != id))
         {
             if (!await CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var retained = properties.Where(row => row.Device == peer.Key && row.Object == id).ToList();
@@ -1078,7 +1078,7 @@ public partial class MainWindow : Window
         if (property == "object-identifier" && priorityChanges.Count > 0)
         {
             if (!await CanLeaveInspector())
-                return;
+                throw new OperationDeclinedException();
             ClearPriorityChanges();
         }
         var targetTypes = new Dictionary<string, string>();
@@ -1460,7 +1460,7 @@ public partial class MainWindow : Window
         if (DeviceList?.ItemsSource == null)
             return;
         var query = (DeviceFilter.Text?.Trim() ?? "");
-        deviceView.Filter = item => item is Peer peer && ($"{peer.Caption} {peer.Address} {peer.Vendor} {peer.Route}".Contains(query, StringComparison.OrdinalIgnoreCase) || peer.Children.OfType<Peer>().Any(c => $"{c.Caption} {c.Address} {c.Route}".Contains(query, StringComparison.OrdinalIgnoreCase)));
+        deviceView.Filter = item => item is Peer peer && ($"{peer.Caption} {peer.Address} {peer.Vendor} {peer.Route}".Contains(query, StringComparison.OrdinalIgnoreCase) || peer.DeviceChildren.Any(c => $"{c.Caption} {c.Address} {c.Route}".Contains(query, StringComparison.OrdinalIgnoreCase)));
     }
     private void FilterObjects(object? sender, TextChangedEventArgs e) => ApplyObjectFilter();
     private void ApplyObjectFilter()

@@ -5,6 +5,9 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Fix Mac object refresh after rediscovery and keep routed devices in the tree.
+- Require explicit confirmation before joining an MS/TP trunk on Windows,
+  matching the Mac prompt. Record declined connections as canceled.
 - Report canceled file pickers in Activity and open the visual editor for
   successfully read empty Calendar and Schedule exception lists.
 - Preserve the engine's final reply if it exits immediately after responding.
