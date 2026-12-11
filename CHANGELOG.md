@@ -5,6 +5,15 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-11
+
+- Match PV1 through PV16 in saved baselines, workspaces, property exports and
+  comparison reports to the Windows and Mac grids. Show `null` or the plain
+  command value and preserve raw data, read errors and datatype changes.
+- Keep **Watch selected** clicks during point inspection on Windows and Mac.
+  Open **Watch & trends**, highlight the first requested watch and explain
+  how to add points when the list is empty.
+
 ## [0.2.30] - 2026-12-11
 
 - Add **About** on Windows and both Mac builds with the running version,

@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.30
+**Released version covered:** 0.2.31
 
-**Application source:** [v0.2.30 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.30)
+**Application source:** [v0.2.31 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.31)
 
 **Primary application:** Windows x64 desktop
 
 **Additional distribution:** macOS desktop preview, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.30 source.
+This specification describes application behavior in the 0.2.31 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.30-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.30-osx-arm64-PREVIEW.zip` | Apple Silicon preview |
-| macOS Intel | `GoBACnetWorkbench-0.2.30-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
+| Windows x64 | `GoBACnetWorkbench-0.2.31-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.31-osx-arm64-PREVIEW.zip` | Apple Silicon preview |
+| macOS Intel | `GoBACnetWorkbench-0.2.31-osx-x64-UNTESTED.zip` | Complete desktop app bundle with native launch unverified |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -264,6 +264,8 @@ Add an object present value or selected property/array element to a watch.
 Both desktops support selected objects and individual property selectors. Watch identity
 includes the device binding, object, property and optional array index.
 
+- **Watch selected** waits for a pending inspection, then opens **Watch & trends**
+  and selects the first requested point. Existing watches retain their history.
 - Read watches on demand or poll at a 1–3,600 second interval.
 - Poll cycles do not overlap; the next interval begins after a completed cycle.
 - Subscribe to object-level COV and cancel the subscription. The UI requests
@@ -315,9 +317,10 @@ selectors, unsupported versions and oversized imports are rejected.
 
 Property, watch and snapshot exports pair readable values and errors with
 original data. Workspace and baseline JSON retain their existing format.
-Readable labels are included within the file limit. The priority grid uses
-`null` for released priorities. Readable summary and comparison fields can
-display `Released (NULL)`.
+Readable labels are included within the file limit. The priority grid, saved
+summaries and exports show `null` for released slots and plain values for
+commands. Slot comparisons retain raw values and flag datatype-only changes.
+A failed read remains a read error.
 
 Local saves use a temporary file followed by replacement. CSV exporters escape
 formula-leading values. Workspaces and exports can contain network addresses,
@@ -519,7 +522,7 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.30 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.30) record the source revision,
+The [v0.2.31 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.31) record the source revision,
 package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.
