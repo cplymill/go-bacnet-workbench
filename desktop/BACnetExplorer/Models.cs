@@ -8,7 +8,7 @@ using System.Windows.Data;
 
 namespace BACnetExplorer;
 
-public sealed class Peer : INotifyPropertyChanged
+public sealed partial class Peer : INotifyPropertyChanged
 {
 #if WINDOWS
     public Peer()

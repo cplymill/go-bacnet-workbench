@@ -6,6 +6,9 @@
     <AssemblyName>Workbench.CrossPlatform.Checks</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../checks/EngineClientChecks.cs" Link="EngineClientChecks.cs" />
+    <Compile Include="../checks/DisplayChecks.cs" Link="DisplayChecks.cs" />
+    <Compile Include="../checks/PropertyEditChecks.cs" Link="PropertyEditChecks.cs" />
     <Compile Include="../checks/SnapshotChecks.cs" Link="SnapshotChecks.cs" />
     <ProjectReference Include="../CrossPlatform/Workbench.CrossPlatform.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="12.1.2" />

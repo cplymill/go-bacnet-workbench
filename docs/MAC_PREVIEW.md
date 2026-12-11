@@ -1,42 +1,32 @@
 # macOS preview
 
-Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) ZIP from
-[GitHub Releases](https://github.com/cplymill/go-bacnet-workbench/releases/latest).
-The v0.2.27 archives contain a self-contained app and matching compiled engine.
-Both declare macOS 14 as the package minimum. They are ad hoc signed and have
-no Apple Developer ID signature or notarization. macOS may refuse to open them.
+Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) archive from the
+[v0.2.28 release](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.28).
+Extract the ZIP and copy **Go BACnet Workbench.app** to Applications. To update,
+quit Workbench and replace the previous copy. The bundles target macOS 14 or
+later and include the runtime, engine and license notices. The preview uses ad
+hoc signing. macOS may block launch. Intel runtime validation remains pending.
 
-Extract the ZIP and copy **Go BACnet Workbench.app** to Applications. For a
-manual upgrade, quit Workbench and replace the app with the newer build for
-your processor.
+## Connect and inspect a device
 
-Package checks covered both architectures, executable permissions and bundle
-signatures. The interface was tested headlessly on Windows. Native launch and
-device communication remain unverified for v0.2.27. See the
-[v0.2.27 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.27).
+1. In **Connection settings**, select the transport and local interface. Check
+   its directed broadcast address for BACnet/IPv4.
+2. Select **Connect**. Respond to the macOS Local Network prompt if it appears.
+   If the initial read fails while the prompt is open, use **Retry read** when
+   offered. Workbench's permission is under **System Settings → Privacy &
+   Security → Local Network**.
+3. Select a device in the sidebar to load its objects. Choose an object to see
+   its properties in **Explorer**. Use **Refresh properties** to repeat the read.
 
-## Connect and find points
+## Watches, snapshots and priorities
 
-1. Expand **Connection settings** and choose a transport. For BACnet/IPv4,
-   Workbench pre-fills one detected interface when available. To use a different
-   interface, enter its local address and UDP port in **IPv4 bind** and update
-   **Directed broadcast** for that subnet.
-2. Select **Connect** to connect and start discovery. Use **Discover devices**
-   for another scan. The device list remains in the sidebar.
-3. Select a device, then select a point in **Objects & properties** after the
-   inventory loads. Use **Refresh inventory** to read it again.
+- Choose **Watch selected** in Explorer. In **Watch & trends**, select a watch
+  to read it, poll it, subscribe to COV or export its sample history.
+- In **Snapshots**, capture or load a baseline, choose **Compare live**, and
+  use **Export differences** to save the changes as CSV.
+- Select the intended priority cell before choosing **Relinquish selected**.
+  PV6 is reserved. **Write changes…** sends staged edits to the selected object.
+- Select a Schedule or Calendar object in Explorer to open its visual editor.
 
-## Watches, priorities and snapshots
-
-- Under **Objects & properties**, select a property and choose **Watch
-  property**. In **Watch & trends**, choose **Poll once** or **Start / stop
-  polling**. Select a watch to see its chart. **Export samples** saves CSV.
-- **Inspect priority array** refreshes the priority grid. Released slots are
-  shown as `null`. To write or relinquish an explicit priority, use the
-  property editor’s **Command priority** field and the appropriate action.
-- Use **Capture baseline**, then **Save workspace** to keep the baseline. Use
-  **Compare** and then **Tools & diagnostics → Export result** for the
-  comparison JSON. **Export properties** saves the current property rows as JSON.
-- **Schedule & calendar** uses daily transitions, time fields and calendar rules.
-  The [platform matrix](SPECIFICATION.md#15-platform-feature-matrix) lists the
-  differences from the Windows visual editors and file formats.
+See the [eight-page workspace notes](releases/mac-workspace-preview.md) for the
+tested workflows and platform limits.
