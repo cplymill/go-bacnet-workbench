@@ -299,8 +299,8 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
         try
         {
             foreach (var day in document.Days)
-            foreach (var entry in day)
-                _ = entry.Minute;
+                foreach (var entry in day)
+                    _ = entry.Minute;
         }
         catch (FormatException ex) { EditorStatus.Text = ex.Message; ToolTip.SetTip(EditorStatus, OperationAlert.Details("Schedule editor", ex)); return; }
         var days = document.Days.Select(day => day.OrderBy(e => e.Minute).Select(e => new { time = e.Time, type = e.Type, value = e.Value }).ToArray()).ToArray();
