@@ -118,6 +118,7 @@ internal static class InventoryChecks
         Console.WriteLine("PASS: automatic filtering does not issue navigation cancellation.");
         (window.FindControl<TextBox>("ObjectFilter")!).Text = "";
         Invoke(window, "ApplyObjectFilter");
+        await CheckWatchSelection(window, objects);
         Set(window, "polling", true);
         Set(window, "nextPoll", DateTimeOffset.MinValue);
         (window.FindControl<TextBox>("PollInterval")!).Text = "1";
@@ -169,6 +170,45 @@ internal static class InventoryChecks
         Check(!alert.FindControl<Button>("RetryButton")!.IsVisible, "Write error offered to repeat a command.");
         alert.Close();
         await failed;
+    }
+
+    private static async Task CheckWatchSelection(MainWindow window, ObservableCollection<ObjectRow> objects)
+    {
+        var objectGrid = window.FindControl<DataGrid>("ObjectGrid")!;
+        var watchGrid = window.FindControl<DataGrid>("WatchGrid")!;
+        var hint = window.FindControl<TextBlock>("WatchEmptyHint")!;
+        var tabs = window.FindControl<TabControl>("Tabs")!;
+        var watchTab = window.FindControl<TabItem>("WatchTab")!;
+        var watches = Field<ObservableCollection<Watch>>(window, "watches");
+        var status = window.FindControl<TextBlock>("Status")!;
+        Task AddSelected() => (Task)Invoke(window, "AddSelectedWatches")!;
+
+        objectGrid.SelectedItems.Clear();
+        await AddSelected();
+        Check(watches.Count == 0 && status.Text!.Contains("Select one or more points", StringComparison.Ordinal),
+            "Watch selected did not explain that it needs a selected point.");
+        tabs.SelectedItem = watchTab;
+        Dispatcher.UIThread.RunJobs();
+        Check(hint.IsVisible, "An empty watch list did not explain how to add a point.");
+        tabs.SelectedIndex = 0;
+
+        var readDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var read = (Task)Invoke(window, "Run", "Inspect object fixture", (Func<Task>)(() => readDone.Task))!;
+        objectGrid.SelectedItems.Add(objects[0]);
+        objectGrid.SelectedItems.Add(objects[1]);
+        var add = AddSelected();
+        Check(!add.IsCompleted && watches.Count == 0, "Watch selected did not wait for the point inspection.");
+        readDone.SetResult();
+        await Task.WhenAll(read, add).WaitAsync(TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+        Check(watches.Count == 2 && watches.All(watch => watch.Device == "peer" && watch.Property == "present-value") &&
+            watches.Select(watch => watch.Object).SequenceEqual(new[] { "2:0", "2:1" }) &&
+            ReferenceEquals(tabs.SelectedItem, watchTab) && ReferenceEquals(watchGrid.SelectedItem, watches[0]) &&
+            !hint.IsVisible, "Watch selected did not open the list with the selected points.");
+        await AddSelected();
+        Check(watches.Count == 2, "Selecting existing watches added duplicates.");
+        watches.Clear();
+        Console.WriteLine("PASS: empty watch list guidance and adding selected points during an inspection.");
     }
 
     private static void CheckPriorityCells()
@@ -327,7 +367,21 @@ internal static class InventoryChecks
                 });
                 continue;
             }
-            if (op == "object-list")
+            if (op == "normalize")
+            {
+                var result = root.GetProperty("args").GetProperty("selections").EnumerateArray()
+                    .Select(selector => new PropertyRow
+                    {
+                        Object = selector.GetProperty("object").GetString()!,
+                        Property = selector.GetProperty("property").GetString()!
+                    }).ToArray();
+                Reply(new
+                {
+                    id,
+                    result
+                });
+            }
+            else if (op == "object-list")
             {
                 var objects = Enumerable.Range(0, 3).Select(i => new { @object = $"2:{i}", kind = "analog-value" }).ToArray();
                 Reply(new

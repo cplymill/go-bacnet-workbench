@@ -118,6 +118,7 @@ internal static class InventoryChecks
         Console.WriteLine("PASS: automatic filtering does not issue navigation cancellation.");
         ((TextBox)window.FindName("ObjectFilter")).Text = "";
         Invoke(window, "ApplyObjectFilter");
+        await CheckWatchSelection(window, objects);
         Set(window, "polling", true);
         Set(window, "nextPoll", DateTimeOffset.MinValue);
         ((TextBox)window.FindName("PollInterval")).Text = "1";
@@ -147,6 +148,45 @@ internal static class InventoryChecks
         await (Task)Invoke(window, "Monitor")!;
         Check(!Field<bool>(window, "connected") && watch.Quality == "Connection lost", "Engine failure during polling was not surfaced immediately.");
         Console.WriteLine("PASS: terminal engine loss during polling marks the connection offline in the same cycle.");
+    }
+
+    private static async Task CheckWatchSelection(MainWindow window, ObservableCollection<ObjectRow> objects)
+    {
+        var objectGrid = (DataGrid)window.FindName("ObjectGrid");
+        var watchGrid = (DataGrid)window.FindName("WatchGrid");
+        var hint = (TextBlock)window.FindName("WatchEmptyHint");
+        var tabs = (TabControl)window.FindName("Tabs");
+        var watchTab = (TabItem)window.FindName("WatchTab");
+        var watches = Field<ObservableCollection<Watch>>(window, "watches");
+        var status = (TextBlock)window.FindName("Status");
+        Task AddSelected() => (Task)Invoke(window, "AddSelectedWatches")!;
+
+        objectGrid.SelectedItems.Clear();
+        await AddSelected();
+        Check(watches.Count == 0 && status.Text.Contains("Select one or more points", StringComparison.Ordinal),
+            "Watch selected did not explain that it needs a selected point.");
+        tabs.SelectedItem = watchTab;
+        await System.Windows.Threading.Dispatcher.Yield();
+        Check(hint.Visibility == System.Windows.Visibility.Visible, "An empty watch list did not explain how to add a point.");
+        tabs.SelectedIndex = 0;
+
+        var readDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var read = (Task)Invoke(window, "Run", "Inspect object fixture", (Func<Task>)(() => readDone.Task))!;
+        objectGrid.SelectedItems.Add(objects[0]);
+        objectGrid.SelectedItems.Add(objects[1]);
+        var add = AddSelected();
+        Check(!add.IsCompleted && watches.Count == 0, "Watch selected did not wait for the point inspection.");
+        readDone.SetResult();
+        await Task.WhenAll(read, add).WaitAsync(TimeSpan.FromSeconds(5));
+        await System.Windows.Threading.Dispatcher.Yield();
+        Check(watches.Count == 2 && watches.All(watch => watch.Device == "peer" && watch.Property == "present-value") &&
+            watches.Select(watch => watch.Object).SequenceEqual(new[] { "2:0", "2:1" }) &&
+            ReferenceEquals(tabs.SelectedItem, watchTab) && ReferenceEquals(watchGrid.SelectedItem, watches[0]) &&
+            hint.Visibility == System.Windows.Visibility.Collapsed, "Watch selected did not open the list with the selected points.");
+        await AddSelected();
+        Check(watches.Count == 2, "Selecting existing watches added duplicates.");
+        watches.Clear();
+        Console.WriteLine("PASS: empty watch list guidance and adding selected points during an inspection.");
     }
 
     private static void CheckPriorityCells()
@@ -252,7 +292,21 @@ internal static class InventoryChecks
                 });
                 continue;
             }
-            if (op == "object-list")
+            if (op == "normalize")
+            {
+                var result = root.GetProperty("args").GetProperty("selections").EnumerateArray()
+                    .Select(selector => new PropertyRow
+                    {
+                        Object = selector.GetProperty("object").GetString()!,
+                        Property = selector.GetProperty("property").GetString()!
+                    }).ToArray();
+                Reply(new
+                {
+                    id,
+                    result
+                });
+            }
+            else if (op == "object-list")
             {
                 var objects = Enumerable.Range(0, 3).Select(i => new { @object = $"2:{i}", kind = "analog-value" }).ToArray();
                 Reply(new

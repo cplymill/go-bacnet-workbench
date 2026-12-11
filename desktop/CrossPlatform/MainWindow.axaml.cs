@@ -1164,22 +1164,9 @@ public partial class MainWindow : Window
         Status.Text = $"{succeeded} write(s) acknowledged. Readback is recorded in Activity; effective values can differ due to command priority.";
     });
 
-    private async Task AddWatch(Peer peer, string id, string property, uint? index)
-    {
-        var normalized = Decode<List<PropertyRow>>(await Engine.Call("normalize", new
-        {
-            selections = new[] { new { @object = id, property, index } }
-        }))[0];
-        var watch = new Watch { Device = peer.Key, Caption = peer.Caption, Object = normalized.Object, Property = normalized.Property, Index = normalized.Index };
-        if (watches.Any(w => w.Identity == watch.Identity))
-            return;
-        if (watches.Count >= 64)
-            throw new InvalidOperationException("The watch limit is 64.");
-        watches.Add(watch);
-        dirty = true;
-    }
     private void UpdateWatchActions()
     {
+        WatchEmptyHint.IsVisible = watches.Count == 0;
         MonitorButton.IsEnabled = PollNowButton.IsEnabled = watches.Count > 0;
         if (watches.Count == 0)
         {
@@ -1188,18 +1175,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void WatchObjects(object? sender, RoutedEventArgs e) => await Run("Add watches", async () =>
-    {
-        var selected = ObjectGrid.SelectedItems.Cast<ObjectRow>().Where(item => !item.Object.StartsWith("8:", StringComparison.Ordinal)).ToList();
-        if (selected.Count == 0)
-        {
-            Status.Text = "Select a point in Explorer to watch its present value.";
-            return;
-        }
-        foreach (var item in selected)
-            await AddWatch(CurrentPeer, item.Object, "present-value", null);
-        Status.Text = $"{watches.Count} watches configured.";
-    });
+    private async void WatchObjects(object? sender, RoutedEventArgs e) => await AddSelectedWatches();
     private async void WatchProperty(object? sender, RoutedEventArgs e) => await Run("Add watch", async () => await AddWatch(CurrentPeer, ObjectLabels.Numeric(ObjectId.Text ?? ""), (PropertyId.Text?.Trim() ?? ""), IndexValue));
     private void WatchSelected(object? sender, SelectionChangedEventArgs e)
     {
