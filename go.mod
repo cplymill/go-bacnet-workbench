@@ -2,7 +2,7 @@ module github.com/cplymill/go-bacnet-workbench
 
 go 1.25.13
 
-toolchain go1.26.11
+toolchain go1.27.5
 
 require (
 	github.com/cplymill/go-bacnet v0.2.0-rc.5

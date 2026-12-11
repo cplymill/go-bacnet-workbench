@@ -2,7 +2,7 @@
 
 Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) ZIP from
 [GitHub Releases](https://github.com/cplymill/go-bacnet-workbench/releases/latest).
-The v0.2.26 archives contain a self-contained app and matching compiled engine.
+The v0.2.27 archives contain a self-contained app and matching compiled engine.
 Both declare macOS 14 as the package minimum. They are ad hoc signed and have
 no Apple Developer ID signature or notarization. macOS may refuse to open them.
 
@@ -12,8 +12,8 @@ your processor.
 
 Package checks covered both architectures, executable permissions and bundle
 signatures. The interface was tested headlessly on Windows. Native launch and
-device communication remain unverified for v0.2.26. See the
-[v0.2.26 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.26).
+device communication remain unverified for v0.2.27. See the
+[v0.2.27 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.27).
 
 ## Connect and find points
 
