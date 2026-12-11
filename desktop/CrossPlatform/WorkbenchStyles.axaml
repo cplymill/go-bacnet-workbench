@@ -38,12 +38,12 @@
     <Setter Property="Background" Value="White" />
     <Setter Property="Foreground" Value="#20334D" />
     <Setter Property="Padding" Value="10" />
-    <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+    <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel Margin="2,2,0,0" /></ItemsPanelTemplate></Setter>
   </Style>
   <Style Selector="TabItem">
     <Setter Property="FontSize" Value="13" />
     <Setter Property="MinHeight" Value="33" />
-    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Padding" Value="9,8" />
     <Setter Property="Margin" Value="0,0,4,0" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="#5C7088" />

@@ -29,6 +29,10 @@ of 64 selectors under the desktop memory guard.
 The Mac editor fixture exercised weekly blocks, weekday copies, canceled saves,
 recurring calendar rules, confirmed writes, and readback. A local Apple Silicon
 bundle launched with its matching engine and passed strict ad hoc signature verification.
+The packaged Mac engine discovered an independent BACnet/IP simulator over
+loopback, read its object list and present value, commanded a synthetic point at
+priority 8, received its change-of-value notification, unsubscribed, read the change
+back, relinquished the point, and verified the fallback value.
 
 Windows v0.2.27 supplied the eight-page visual reference and separate simulator
 results. Native rendering, text metrics, system dialogs, and display sizes vary

@@ -6,6 +6,7 @@ internal static class PageChecks
 {
     private static readonly string[] Headers = ["Explorer", "Watch & trends", "Snapshots", "Events", "Object management", "Files & device", "Diagnostics", "Activity"];
     private static readonly string[] Actions = ["Refresh objects", "Read now", "Compare live", "Read active events", "Create object…", "Download file…", "Connection counters", "Export activity"];
+    private static readonly double[] WindowsTabOffsets = [0, 76.7, 195.5, 284, 350.1, 498.5, 606.6, 702.7];
 
     internal static void Run(string? directory = null, string? explorerImage = null)
     {
@@ -22,6 +23,12 @@ internal static class PageChecks
             tabs.SelectedIndex = i;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
+            if (window.ClientSize == new Size(1530, 850))
+            {
+                var offset = pages[i].Bounds.X - pages[0].Bounds.X;
+                if (Math.Abs(offset - WindowsTabOffsets[i]) > 5 || pages[i].Bounds.Y != pages[0].Bounds.Y)
+                    throw new InvalidOperationException($"{Headers[i]} tab starts at {offset} DIPs from Explorer, expected {WindowsTabOffsets[i]}.");
+            }
             var action = tabs.GetVisualDescendants().OfType<Button>().SingleOrDefault(b => Equals(b.Content, Actions[i]) && b.IsEffectivelyVisible);
             if (action == null || action.Bounds.Width <= 0 || action.Bounds.Height <= 0)
                 throw new InvalidOperationException($"Missing visible {Actions[i]} button on {Headers[i]}.");
