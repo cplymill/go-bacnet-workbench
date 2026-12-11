@@ -5,6 +5,8 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Fix partial BACnet/IPv4 discovery on Mac when devices send their I-Am replies
+  to the subnet broadcast address.
 - Bring the Windows eight-tab workspace to macOS, including the property and
   priority editors, graphical weekly schedules, calendar rules, snapshots,
   trend exports, and device management. See the [Mac preview notes](docs/releases/mac-workspace-preview.md).

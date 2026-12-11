@@ -16,7 +16,9 @@ connection controls, and status line stay visible as you switch between the eigh
 
 The app uses native Mac file pickers. Existing workspace and baseline files use
 the shared models. A saved connection omits its private key and MS/TP join grant.
-The bundle uses the compiled v0.2.27 engine under its existing license.
+The adapter now listens on the selected UDP port for unicast and subnet-broadcast
+I-Am replies on macOS. It keeps the selected IPv4 address as its advertised
+identity. The compiled engine retains its existing license.
 
 ## Validation
 

@@ -279,6 +279,18 @@ func (b *backend) dispatch(ctx context.Context, request rpcRequest) (any, error)
 	}
 }
 
+func ipv4PortConfig(goos string, local, broadcast netip.AddrPort, linkNetwork uint16) bip.PortConfig {
+	config := bip.PortConfig{Local: local, Broadcast: broadcast, Network: types.NetworkNumber(linkNetwork)}
+	// On macOS and Windows, binding only the selected unicast address misses
+	// I-Am replies sent to the subnet broadcast. Keep advertising the chosen
+	// interface while receiving both destinations on the same BACnet port.
+	if (goos == "darwin" || goos == "windows") && !local.Addr().IsLoopback() && !local.Addr().IsUnspecified() && local.Port() != 0 {
+		config.Local = netip.AddrPortFrom(netip.IPv4Unspecified(), local.Port())
+		config.AdvertisedAddress = local.Addr()
+	}
+	return config
+}
+
 func openPort(config connectionConfig) (datalink.Port, error) {
 	if config.Network == 65535 {
 		return nil, errors.New("link network must be 0..65534")
@@ -293,13 +305,7 @@ func openPort(config connectionConfig) (datalink.Port, error) {
 		if err != nil || !broadcast.Addr().Is4() || broadcast.Port() == 0 {
 			return nil, errors.New("broadcast must be a numeric IPv4 address:port")
 		}
-		portConfig := bip.PortConfig{Local: local, Broadcast: broadcast, Network: types.NetworkNumber(config.Network)}
-		// Windows delivers subnet broadcast replies to a wildcard listener.
-		// Keep the selected interface as the advertised unicast identity.
-		if runtime.GOOS == "windows" && !local.Addr().IsLoopback() && !local.Addr().IsUnspecified() && local.Port() != 0 {
-			portConfig.Local = netip.AddrPortFrom(netip.IPv4Unspecified(), local.Port())
-			portConfig.AdvertisedAddress = local.Addr()
-		}
+		portConfig := ipv4PortConfig(runtime.GOOS, local, broadcast, config.Network)
 		if config.BBMD != "" {
 			if config.TTL < 30 || config.TTL > 3600 {
 				return nil, errors.New("foreign-device TTL must be 30..3600 seconds")

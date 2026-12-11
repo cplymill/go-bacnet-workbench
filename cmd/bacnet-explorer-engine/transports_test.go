@@ -8,11 +8,35 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
+
+func TestIPv4BroadcastReceiveConfig(t *testing.T) {
+	broadcast := netip.MustParseAddrPort("192.0.2.255:47809")
+	for _, tc := range []struct{ os, selected, listener, advertised string }{
+		{"darwin", "192.0.2.12:47809", "0.0.0.0:47809", "192.0.2.12"},
+		{"windows", "192.0.2.12:47809", "0.0.0.0:47809", "192.0.2.12"},
+		{"linux", "192.0.2.12:47809", "192.0.2.12:47809", ""},
+		{"darwin", "127.0.0.1:47809", "127.0.0.1:47809", ""},
+		{"darwin", "192.0.2.12:0", "192.0.2.12:0", ""},
+		{"darwin", "0.0.0.0:47809", "0.0.0.0:47809", ""},
+	} {
+		t.Run(tc.os+"/"+tc.selected, func(t *testing.T) {
+			got := ipv4PortConfig(tc.os, netip.MustParseAddrPort(tc.selected), broadcast, 17)
+			var advertised netip.Addr
+			if tc.advertised != "" {
+				advertised = netip.MustParseAddr(tc.advertised)
+			}
+			if got.Local != netip.MustParseAddrPort(tc.listener) || got.AdvertisedAddress != advertised || got.Broadcast != broadcast || got.Network != 17 {
+				t.Fatalf("unexpected IPv4 port configuration: %+v", got)
+			}
+		})
+	}
+}
 
 func TestSCApplicationCredentialBoundary(t *testing.T) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
