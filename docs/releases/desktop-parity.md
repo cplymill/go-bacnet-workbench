@@ -9,6 +9,9 @@ error when you refresh the object list.
 
 ## Explorer
 
+On Mac, the object type selector and read-only grids give text more room.
+Hover over a shortened grid value to read the full text.
+
 Windows now keeps each priority tied to its original slot when you move a
 column. On either desktop, pressing Escape while editing a priority restores
 the summary of previously staged changes. The property grid makes room for

@@ -109,6 +109,26 @@
     <Setter Property="Background" Value="#F5F8FC" />
   </Style>
   <Style Selector="DataGridCell"><Setter Property="Padding" Value="9,4" /></Style>
+  <!-- Avalonia text columns already inset their content by 12 pixels per side.
+       Avoid adding a second inset around read-only values. -->
+  <Style Selector="DataGrid#ObjectGrid DataGridCell,
+                   DataGrid#PropertyGrid DataGridCell,
+                   DataGrid#WatchGrid DataGridCell,
+                   DataGrid#DifferenceGrid DataGridCell,
+                   DataGrid#EventGrid DataGridCell,
+                   DataGrid#ActivityGrid DataGridCell">
+    <Setter Property="Padding" Value="0,3" />
+  </Style>
+  <Style Selector="DataGrid#ObjectGrid DataGridCell TextBlock,
+                   DataGrid#PropertyGrid DataGridCell TextBlock,
+                   DataGrid#WatchGrid DataGridCell TextBlock,
+                   DataGrid#DifferenceGrid DataGridCell TextBlock,
+                   DataGrid#EventGrid DataGridCell TextBlock,
+                   DataGrid#ActivityGrid DataGridCell TextBlock">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="ToolTip.Tip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+  </Style>
   <Style Selector="DataGrid#PriorityGrid DataGridColumnHeader">
     <Setter Property="Template">
       <ControlTemplate>

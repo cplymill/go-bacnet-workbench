@@ -162,7 +162,7 @@
             <TextBox x:Name="DeviceFilter" TextChanged="FilterDevices" ToolTip.Tip="Filter by device, address, route or vendor" AutomationProperties.Name="Filter devices" />
             <TextBox x:Name="ObjectFilter" TextChanged="FilterObjects" ToolTip.Tip="Search points by name, type, identifier or present value" AutomationProperties.Name="Search device objects" IsVisible="False" />
             <WrapPanel x:Name="FocusedActions" IsVisible="False" Margin="0,4,0,7">
-              <ComboBox x:Name="ObjectTypeFilter" Width="130" SelectedIndex="0" SelectionChanged="FilterObjectType"><ComboBoxItem Content="All object types" Tag="" /><ComboBoxItem Content="Analog points" Tag="analog" /><ComboBoxItem Content="Binary points" Tag="binary" /><ComboBoxItem Content="Schedules" Tag="schedule" /><ComboBoxItem Content="Calendars" Tag="calendar" /><ComboBoxItem Content="Files" Tag="file" /><ComboBoxItem Content="Logs" Tag="log" /></ComboBox>
+              <ComboBox x:Name="ObjectTypeFilter" Width="152" SelectedIndex="0" SelectionChanged="FilterObjectType"><ComboBoxItem Content="All object types" Tag="" /><ComboBoxItem Content="Analog points" Tag="analog" /><ComboBoxItem Content="Binary points" Tag="binary" /><ComboBoxItem Content="Schedules" Tag="schedule" /><ComboBoxItem Content="Calendars" Tag="calendar" /><ComboBoxItem Content="Files" Tag="file" /><ComboBoxItem Content="Logs" Tag="log" /></ComboBox>
               <Button Content="Refresh" Click="RefreshInventory" Padding="8,5" /><Button Content="All properties" Click="ViewObjectProperties" Padding="8,5" /><Button x:Name="VisualEditorButton" Content="Schedule view" Click="ViewObjectEditor" Padding="8,5" IsVisible="False" />
             </WrapPanel>
             <StackPanel x:Name="DiscoveryControls">
