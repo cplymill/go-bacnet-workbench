@@ -26,19 +26,38 @@ internal sealed class EngineClient : IAsyncDisposable
     private long nextId;
     private bool disposed;
 
-    internal bool IsAvailable { get { lock (state) return !disposed && failure == null; } }
+    internal bool IsAvailable
+    {
+        get
+        {
+            lock (state)
+                return !disposed && failure == null;
+        }
+    }
 
     internal EngineClient(string? enginePath = null)
     {
         var path = enginePath ?? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "bacnet-explorer-engine.exe" : "bacnet-explorer-engine");
-        if (!File.Exists(path)) throw new FileNotFoundException("The BACnet engine is missing. Run desktop/build.ps1 and launch the packaged app.", path);
-        process = new Process { StartInfo = new ProcessStartInfo(path) {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
-            WorkingDirectory = AppContext.BaseDirectory
-        }};
-        try { process.Start(); }
+        if (!File.Exists(path))
+            throw new FileNotFoundException("The BACnet engine is missing. Run desktop/build.ps1 and launch the packaged app.", path);
+        process = new Process
+        {
+            StartInfo = new ProcessStartInfo(path)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardInputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = Encoding.UTF8,
+                WorkingDirectory = AppContext.BaseDirectory
+            }
+        };
+        try
+        {
+            process.Start();
+        }
         catch { process.Dispose(); throw; }
         reader = Task.Run(ReadResponses);
         errors = Task.Run(DrainErrors);
@@ -47,7 +66,8 @@ internal sealed class EngineClient : IAsyncDisposable
     private void RequireAvailable()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (failure != null) throw failure;
+        if (failure != null)
+            throw failure;
     }
 
     private void Fail(IOException error)
@@ -55,11 +75,16 @@ internal sealed class EngineClient : IAsyncDisposable
         lock (state)
         {
             failure ??= error;
-            foreach (var completion in pending.Values) completion.TrySetException(failure);
+            foreach (var completion in pending.Values)
+                completion.TrySetException(failure);
         }
         stopped.Cancel();
         // An unread reply must never leave a possibly accepted write running unseen.
-        try { if (!process.HasExited) process.Kill(true); }
+        try
+        {
+            if (!process.HasExited)
+                process.Kill(true);
+        }
         catch (InvalidOperationException) { }
         catch (System.ComponentModel.Win32Exception) { }
     }
@@ -67,9 +92,9 @@ internal sealed class EngineClient : IAsyncDisposable
     internal async Task<JsonElement> Call(string operation, object? args = null, Func<JsonElement, Task>? onProgress = null)
     {
         var control = operation == "cancel";
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopped.Token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(control ? 3 : 195));
-        var token = deadline.Token;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(control ? 3 : 195));
+        using var transport = CancellationTokenSource.CreateLinkedTokenSource(stopped.Token, deadline.Token);
+        var token = transport.Token;
         Task[] canceling = [];
         if (control)
         {
@@ -77,11 +102,19 @@ internal sealed class EngineClient : IAsyncDisposable
                 canceling = pending.Where(pair => operationNames.GetValueOrDefault(pair.Key) != "cancel")
                     .Select(pair => (Task)pair.Value.Task).ToArray();
         }
-        if (!control) await operations.WaitAsync().ConfigureAwait(false);
+        if (!control)
+            await operations.WaitAsync().ConfigureAwait(false);
         try
         {
             var id = Interlocked.Increment(ref nextId);
-            var encoded = JsonSerializer.Serialize(new { id, op = operation, args = args ?? new { } }, Json);
+            var encoded = JsonSerializer.Serialize(new
+            {
+                id,
+                op = operation,
+                args = args ?? new
+                {
+                }
+            }, Json);
             if (Encoding.UTF8.GetByteCount(encoded) + 1 >= 1024 * 1024)
                 throw new InvalidDataException("Request exceeds 1 MiB; narrow the selection or transfer block.");
             var completion = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -90,7 +123,8 @@ internal sealed class EngineClient : IAsyncDisposable
                 RequireAvailable();
                 pending[id] = completion;
                 operationNames[id] = operation;
-                if (onProgress != null) progress[id] = onProgress;
+                if (onProgress != null)
+                    progress[id] = onProgress;
             }
             try
             {
@@ -101,9 +135,13 @@ internal sealed class EngineClient : IAsyncDisposable
                 }
                 try
                 {
-                    lock (state) RequireAvailable();
+                    lock (state)
+                        RequireAvailable();
                     var writing = WriteRequest(encoded, token);
-                    try { await writing.WaitAsync(token).ConfigureAwait(false); }
+                    try
+                    {
+                        await writing.WaitAsync(token).ConfigureAwait(false);
+                    }
                     catch (OperationCanceledException)
                     {
                         // Stop this child before releasing the writer. Merely
@@ -123,7 +161,9 @@ internal sealed class EngineClient : IAsyncDisposable
                     throw failure!;
                 }
                 finally { writer.Release(); }
-                var result = await completion.Task.WaitAsync(token).ConfigureAwait(false);
+                // Fail and Dispose settle every pending reply before stopping the
+                // transport. EOF must not race an already decoded final response.
+                var result = await completion.Task.WaitAsync(deadline.Token).ConfigureAwait(false);
                 if (control)
                 {
                     // Acknowledgement alone is not completion. Drain the request
@@ -163,7 +203,10 @@ internal sealed class EngineClient : IAsyncDisposable
     {
         // A canceled operation may fail normally. Its caller owns that error;
         // cancellation only needs to know that the operation has settled.
-        try { await task.ConfigureAwait(false); }
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
         catch (Exception) { }
     }
 
@@ -179,7 +222,8 @@ internal sealed class EngineClient : IAsyncDisposable
                 var start = 0;
                 for (var index = 0; index < count; index++)
                 {
-                    if (buffer[index] != '\n') continue;
+                    if (buffer[index] != '\n')
+                        continue;
                     Append(index - start);
                     await ApplyResponse(line.ToString()).ConfigureAwait(false);
                     line.Clear();
@@ -188,7 +232,8 @@ internal sealed class EngineClient : IAsyncDisposable
                 Append(count - start);
                 void Append(int length)
                 {
-                    if (line.Length + length > 32 * 1024 * 1024) throw new IOException("Engine response exceeds 32 MiB.");
+                    if (line.Length + length > 32 * 1024 * 1024)
+                        throw new IOException("Engine response exceeds 32 MiB.");
                     line.Append(buffer, start, length);
                 }
             }
@@ -206,7 +251,8 @@ internal sealed class EngineClient : IAsyncDisposable
         using var document = JsonDocument.Parse(line);
         var envelope = document.RootElement;
         var id = envelope.GetProperty("id").GetInt64();
-        if (!pending.TryGetValue(id, out var completion)) return;
+        if (!pending.TryGetValue(id, out var completion))
+            return;
         if (envelope.TryGetProperty("progress", out var update) && update.GetBoolean())
         {
             if (progress.TryGetValue(id, out var callback))
@@ -217,9 +263,11 @@ internal sealed class EngineClient : IAsyncDisposable
         {
             if (envelope.TryGetProperty("failure", out var failure) && failure.GetProperty("message").GetString() is { Length: > 0 } summary)
                 completion.TrySetException(new OperationFailure(operationNames.GetValueOrDefault(id, "BACnet operation"), summary, failure.GetProperty("action").GetString() ?? "", message));
-            else completion.TrySetException(new IOException(message));
+            else
+                completion.TrySetException(new IOException(message));
         }
-        else completion.TrySetResult(envelope.GetProperty("result").Clone());
+        else
+            completion.TrySetResult(envelope.GetProperty("result").Clone());
     }
 
     private async Task DrainErrors()
@@ -227,7 +275,9 @@ internal sealed class EngineClient : IAsyncDisposable
         try
         {
             var buffer = new char[2048];
-            while (await process.StandardError.ReadAsync(buffer.AsMemory(), stopped.Token).ConfigureAwait(false) > 0) { }
+            while (await process.StandardError.ReadAsync(buffer.AsMemory(), stopped.Token).ConfigureAwait(false) > 0)
+            {
+            }
         }
         catch (OperationCanceledException) when (stopped.IsCancellationRequested) { }
         catch (IOException) { }
@@ -237,10 +287,12 @@ internal sealed class EngineClient : IAsyncDisposable
     {
         lock (state)
         {
-            if (disposal != null) return new ValueTask(disposal);
+            if (disposal != null)
+                return new ValueTask(disposal);
             disposed = true;
             failure ??= new IOException("The engine connection was closed. Any in-flight write may need readback.");
-            foreach (var completion in pending.Values) completion.TrySetException(failure);
+            foreach (var completion in pending.Values)
+                completion.TrySetException(failure);
             disposal = DisposeCore();
             return new ValueTask(disposal);
         }
@@ -254,17 +306,31 @@ internal sealed class EngineClient : IAsyncDisposable
         {
             // A stopped input reader can leave an anonymous-pipe write blocked even
             // after cancellation. Stop only this owned child to release the writer.
-            try { if (!process.HasExited) process.Kill(true); }
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(true);
+            }
             catch (InvalidOperationException) { }
             await writer.WaitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
         }
-        try { process.StandardInput.Close(); }
+        try
+        {
+            process.StandardInput.Close();
+        }
         catch (IOException) { }
         finally { writer.Release(); }
-        try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
         catch (TimeoutException)
         {
-            try { if (!process.HasExited) process.Kill(true); }
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(true);
+            }
             catch (InvalidOperationException) { }
             await process.WaitForExitAsync().ConfigureAwait(false);
         }

@@ -69,12 +69,16 @@ internal static class EngineClientChecks
             if (!client.IsAvailable)
                 throw new InvalidOperationException("A device service error killed the connection.");
         });
-        await Case("engine EOF rejects later requests immediately", async () =>
+        await Case("engine EOF preserves the last reply and rejects later requests immediately", async () =>
         {
-            await using var client = Start();
-            await client.Call("exit");
-            await Reader(client).WaitAsync(TimeSpan.FromSeconds(2));
-            await ExpectFailure(client.Call("echo"));
+            for (var i = 0; i < 4; i++)
+            {
+                await using var client = Start();
+                if (!(await client.Call("exit")).GetBoolean())
+                    throw new InvalidOperationException("The engine's final response was lost.");
+                await Reader(client).WaitAsync(TimeSpan.FromSeconds(2));
+                await ExpectFailure(client.Call("echo"));
+            }
         });
         await Case("corrupt response rejects active and later requests", async () =>
         {
