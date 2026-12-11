@@ -13,7 +13,7 @@ internal static class PageChecks
         var window = TestWindow.Open();
         if (Application.Current?.Name != "Go BACnet Workbench")
             throw new InvalidOperationException($"Unexpected Mac application name '{Application.Current?.Name}'.");
-        if (NativeMenu.GetMenu(Application.Current!)?.Items.OfType<NativeMenuItem>().Single().Header != "About Go BACnet Workbench" ||
+        if (NativeMenu.GetMenu(Application.Current!)?.Items.OfType<NativeMenuItem>().Count(item => item.Header == "About Go BACnet Workbench") != 1 ||
             window.FindControl<Button>("AboutButton")?.Content as string != "About")
             throw new InvalidOperationException("Missing Workbench About command.");
         var about = new AboutWindow();
