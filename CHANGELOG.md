@@ -5,6 +5,11 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-11
+
+- Show **Go BACnet Workbench** in the macOS application menu on Apple Silicon
+  and Intel. The previous release showed the default Avalonia application name.
+
 ## [0.2.29] - 2026-12-11
 
 - Give Mac grid values more room and show full text on hover.

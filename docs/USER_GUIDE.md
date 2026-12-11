@@ -1,6 +1,6 @@
 # Workbench user guide
 
-These steps describe the Windows v0.2.29 release. The [Mac preview guide](MAC_PREVIEW.md)
+These steps describe the Windows v0.2.30 release. The [Mac preview guide](MAC_PREVIEW.md)
 covers its different controls. The [product specification](SPECIFICATION.md) lists
 supported transports, feature differences and limits.
 

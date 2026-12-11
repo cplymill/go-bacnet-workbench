@@ -170,7 +170,7 @@ func (b *backend) dispatch(ctx context.Context, request rpcRequest) (any, error)
 		if err != nil {
 			ports = []string{}
 		}
-		return map[string]any{"interfaces": addresses, "interfaceProfiles": profiles, "serialPorts": ports, "version": "0.2.29"}, nil
+		return map[string]any{"interfaces": addresses, "interfaceProfiles": profiles, "serialPorts": ports, "version": "0.2.30"}, nil
 	case "connect":
 		var config connectionConfig
 		if err := decodeStrict(request.Args, &config); err != nil {
