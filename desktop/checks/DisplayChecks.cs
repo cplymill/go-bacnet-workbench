@@ -44,12 +44,20 @@ internal static class DisplayChecks
         var priority = Row("priority-array", "null", "", "5:1");
         priority.Elements = Enumerable.Repeat("null", 16).ToArray();
         priority.Elements[7] = "enumerated:1";
+        priority.Elements[15] = "\"Heating\"";
         var binary = Row("present-value", "enumerated", "enumerated:1", "5:1");
         var active = Row("active-text", "character-string", "\"Fan running\"", "5:1");
-        var context = new[] { priority, binary, active };
+        var indexed = Row("priority-array", "enumerated", "enumerated:1", "5:1");
+        indexed.Index = 8;
+        var defaultValue = Row("relinquish-default", "real", "0", "2:13");
+        var units = Row("units", "enumerated", "degrees-celsius", "2:13");
+        var context = new[] { priority, binary, active, indexed, defaultValue, units };
         PropertyEditPolicy.Apply(context);
-        Check(binary.DisplayValue == "Fan running (1)" && priority.DisplayValue.Contains("P8=Fan running (1)", StringComparison.Ordinal),
-            "Device-specific binary text is missing from current or priority values.");
+        var priorityText = priority.DisplayValue.Split("; ");
+        Check(binary.DisplayValue == "Fan running (1)" && priorityText.Length == 16 &&
+            priorityText[0] == "PV1=null" && priorityText[7] == "PV8=1" && priorityText[15] == "PV16=Heating" &&
+            indexed.DisplayValue == "1" && defaultValue.DisplayValue == "0",
+            "Readable priority properties did not match the grid, or Present Value lost the device's binary label.");
         Check(PropertyValueEditor.EditText(binary) == "1" && PropertyValueEditor.EditText(reliability) == "12",
             "Display text leaked into a write editor.");
         Check(PropertyValueEditor.Choices(reliability, [reliability]).All(choice => choice.Value != "11"),
@@ -78,6 +86,15 @@ internal static class DisplayChecks
         var result = WorkbenchExport.PropertyResult(wire.RootElement)!.AsObject();
         Check(result["rpm"]!.GetValue<int>() == 1 && result["rows"]![0]!["raw"]!.GetValue<string>() == "910c" &&
             result["rows"]![0]!["displayValue"]!.GetValue<string>() == "Communication Failure (12)", "Database export did not retain data with labels.");
+        var propertyExport = WorkbenchExport.PropertyResult(JsonSerializer.SerializeToElement(new
+        {
+            rows = context
+        },
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)))!["rows"]!;
+        Check(propertyExport[0]!["displayValue"]!.GetValue<string>() == priority.DisplayValue &&
+            propertyExport[0]!["elements"]![7]!.GetValue<string>() == "enumerated:1" &&
+            propertyExport[3]!["displayValue"]!.GetValue<string>() == "1" &&
+            propertyExport[4]!["displayValue"]!.GetValue<string>() == "0", "Property export altered the raw array or grid values.");
         var watch = new Watch();
         watch.Observe(reliability, "Poll");
         Check(watch.Value == reliability.DisplayValue && watch.Samples[0].Value == reliability.Value,

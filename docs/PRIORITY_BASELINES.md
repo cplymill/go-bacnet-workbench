@@ -30,9 +30,9 @@ columns in the Windows CSV can look like this:
 Here priority 8 was overridden and priority 16 was released. A priority change
 can be reported even when the effective present value stays the same. Priority 6
 is captured and compared for diagnosis; operator write restrictions are unchanged.
-The priority grid shows released slots as `null`. Readable fields in
-comparison reports and saved summaries can display `Released (NULL)`.
-When available, differing slot datatypes are included in the comparison text.
+Saved files and reports show each priority as `null` or its observed value,
+matching the priority grid. A comparison marks datatype-only changes and
+includes the original datatypes in the raw values when available.
 
 ## Mac preview
 
