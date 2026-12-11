@@ -17,6 +17,11 @@ internal static class DisplayChecks
                 Raw = "910c"
             };
 
+        var logs = Enumerable.Range(0, 1024).Where(type => ObjectLabels.MatchesCategory($"{type}:1", "log"));
+        Check(logs.SequenceEqual([20, 25, 27]), "Logs must include only Trend Log, Event Log and Trend Log Multiple.");
+        Check(ObjectLabels.MatchesCategory("46:1", "analog") && ObjectLabels.MatchesCategory("55:1", "binary")
+            && ObjectLabels.MatchesCategory("1023:1", ""), "A type filter excluded a matching object.");
+
         var reliability = Row("reliability", "enumerated", "enumerated:12");
         Check(reliability.DisplayValue == "Communication Failure (12)", "Reliability code 12 is unnamed.");
         Check(Row("reliability", "enumerated", "enumerated:11").DisplayValue == "Unknown reliability code 11",
