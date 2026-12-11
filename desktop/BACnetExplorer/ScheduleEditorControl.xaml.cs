@@ -21,7 +21,9 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     internal ScheduleEditorControl(EngineClient engine, Peer peer, string id, string name)
     {
         InitializeComponent();
-        this.engine = engine; this.peer = peer; objectId = id;
+        this.engine = engine;
+        this.peer = peer;
+        objectId = id;
         ScheduleTitle.Text = name.Length > 0 ? name : "Weekly schedule " + id;
         OccupancyLabels.IsChecked = name.Contains("occupan", StringComparison.OrdinalIgnoreCase);
         ScheduleTarget.Text = $"{peer.Caption} · {peer.Address} · {id}";
@@ -33,7 +35,8 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
         WeekView.BlockSelected += SelectBlock;
         WeekView.BlockChanged += (next, previous) => Edit(() =>
         {
-            if (previous != null) document!.SetBlock(previous.Day, previous.Start, previous.End, "null", "");
+            if (previous != null)
+                document!.SetBlock(previous.Day, previous.Start, previous.End, "null", "");
             document!.SetBlock(next.Day, next.Start, next.End, next.Type, next.Value);
             SelectBlock(next);
         });
@@ -50,14 +53,21 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private async Task Refresh()
     {
-        if (busy) return;
-        if (dirty && MessageBox.Show(OwnerWindow, "Discard local schedule edits and refresh?", "Refresh schedule", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (busy)
+            return;
+        if (dirty && MessageBox.Show(OwnerWindow, "Discard local schedule edits and refresh?", "Refresh schedule", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
         SetBusy(true);
         try
         {
-            var result = await engine.Call("schedule-read", new { device = peer.Key, @object = objectId });
+            var result = await engine.Call("schedule-read", new
+            {
+                device = peer.Key,
+                @object = objectId
+            });
             document = result.Deserialize<ScheduleDocument>(EngineClient.Json) ?? throw new InvalidOperationException("No schedule returned.");
-            WeekView.Document = document; WeekView.Selected = null;
+            WeekView.Document = document;
+            WeekView.Selected = null;
             document.OccupancyLabels = OccupancyLabels.IsChecked == true;
             DefaultSummary.Text = "Default: " + document.DefaultLabel + " · Weekly program repeats Monday through Sunday";
             dirty = false;
@@ -76,7 +86,8 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
             PeriodEndPicker.SelectedDate = DateTime.TryParse(document.PeriodEnd, out var endDate) ? endDate : null;
             PeriodStartPicker.IsEnabled = NoPeriodStart.IsChecked != true;
             PeriodEndPicker.IsEnabled = NoPeriodEnd.IsChecked != true;
-            if (document.ExceptionsError != null || document.PeriodError != null) EditorStatus.Text = string.Join(" · ", new[] { document.ExceptionsError, document.PeriodError }.Where(s => s != null));
+            if (document.ExceptionsError != null || document.PeriodError != null)
+                EditorStatus.Text = string.Join(" · ", new[] { document.ExceptionsError, document.PeriodError }.Where(s => s != null));
         }
         catch (Exception ex) { EditorStatus.Text = ex.Message; EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex); }
         finally { SetBusy(false); }
@@ -84,8 +95,13 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     private async void RefreshSchedule(object sender, RoutedEventArgs e) => await Refresh();
     private async void CancelOperation(object sender, RoutedEventArgs e)
     {
-        if (!busy) return;
-        try { await engine.Call("cancel"); EditorStatus.Text = "Cancellation requested. Refresh before retrying a transmitted save."; }
+        if (!busy)
+            return;
+        try
+        {
+            await engine.Call("cancel");
+            EditorStatus.Text = "Cancellation requested. Refresh before retrying a transmitted save.";
+        }
         catch (Exception ex) { EditorStatus.Text = ex.Message; EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex); }
     }
     private void SelectBlock(ScheduleBlock block)
@@ -99,8 +115,15 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private void Edit(Action action)
     {
-        if (document == null || busy) return;
-        try { action(); dirty = true; UpdateView(); EditorStatus.Text = "Unsaved local changes · Save changes sends the weekly schedule to the device."; }
+        if (document == null || busy)
+            return;
+        try
+        {
+            action();
+            dirty = true;
+            UpdateView();
+            EditorStatus.Text = "Unsaved local changes · Save changes sends the weekly schedule to the device.";
+        }
         catch (Exception ex) { EditorStatus.Text = ex.Message; EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex); }
     }
     private void ApplyBlock(object sender, RoutedEventArgs e) => Edit(() =>
@@ -119,7 +142,8 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     {
         var day = BlockDay.SelectedIndex;
         var source = document!.Days[day].Select(e => e.Copy(e.Minute)).ToList();
-        for (var target = 0; target < 5; target++) document.Days[target] = source.Select(e => e.Copy(e.Minute)).ToList();
+        for (var target = 0; target < 5; target++)
+            document.Days[target] = source.Select(e => e.Copy(e.Minute)).ToList();
     });
     private void UpdateView()
     {
@@ -129,7 +153,8 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     private void ChangeTransitionDay(object sender, SelectionChangedEventArgs e) => UpdateView();
     private void EditorTabChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (BlockControls != null) BlockControls.Visibility = ScheduleTabs.SelectedIndex < 2 ? Visibility.Visible : Visibility.Collapsed;
+        if (BlockControls != null)
+            BlockControls.Visibility = ScheduleTabs.SelectedIndex < 2 ? Visibility.Visible : Visibility.Collapsed;
     }
     private void SelectException(object sender, SelectionChangedEventArgs e)
     {
@@ -142,14 +167,25 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private void ExceptionFieldEdited(object sender, RoutedEventArgs e)
     {
-        if (ExceptionRule == null || document == null || busy) return;
-        if (ExceptionGrid.SelectedItem is ScheduleExceptionEntry row) ExceptionRule.IsEnabled = row.CalendarReference.Length == 0;
-        if (e.OriginalSource is FrameworkElement source && source.IsKeyboardFocusWithin) { dirty = true; EditorStatus.Text = "Unsaved exception changes."; }
+        if (ExceptionRule == null || document == null || busy)
+            return;
+        if (ExceptionGrid.SelectedItem is ScheduleExceptionEntry row)
+            ExceptionRule.IsEnabled = row.CalendarReference.Length == 0;
+        if (e.OriginalSource is FrameworkElement source && source.IsKeyboardFocusWithin)
+        {
+            dirty = true;
+            EditorStatus.Text = "Unsaved exception changes.";
+        }
     }
     private void AddException(object sender, RoutedEventArgs e)
     {
-        if (document == null || busy) return;
-        if (document.Exceptions.Count >= 256) { EditorStatus.Text = "Exception limit: 256 entries."; return; }
+        if (document == null || busy)
+            return;
+        if (document.Exceptions.Count >= 256)
+        {
+            EditorStatus.Text = "Exception limit: 256 entries.";
+            return;
+        }
         var row = new ScheduleExceptionEntry();
         row.Times.Add(new ScheduleEntry { Time = "08:00", Type = document.ValueType, Value = document.DefaultType == "boolean" ? "true" : "1" });
         row.Times.Add(new ScheduleEntry { Time = "17:00", Type = "null", Value = "" });
@@ -160,42 +196,57 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private void RemoveException(object sender, RoutedEventArgs e)
     {
-        if (document == null || busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row) return;
-        document.Exceptions.Remove(row); dirty = true;
+        if (document == null || busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row)
+            return;
+        document.Exceptions.Remove(row);
+        dirty = true;
     }
     private void AddExceptionTime(object sender, RoutedEventArgs e)
     {
-        if (busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row) return;
-        row.Times.Add(new ScheduleEntry { Type = document!.ValueType, Value = document.ValueType == "boolean" ? "true" : "1" }); dirty = true;
+        if (busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row)
+            return;
+        row.Times.Add(new ScheduleEntry { Type = document!.ValueType, Value = document.ValueType == "boolean" ? "true" : "1" });
+        dirty = true;
     }
     private void RemoveExceptionTime(object sender, RoutedEventArgs e)
     {
-        if (busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row) return;
-        foreach (var time in ExceptionTimes.SelectedItems.Cast<ScheduleEntry>().ToList()) row.Times.Remove(time);
+        if (busy || ExceptionGrid.SelectedItem is not ScheduleExceptionEntry row)
+            return;
+        foreach (var time in ExceptionTimes.SelectedItems.Cast<ScheduleEntry>().ToList())
+            row.Times.Remove(time);
         dirty = true;
     }
     private void PeriodEdited(object sender, RoutedEventArgs e)
     {
-        if (PeriodStartPicker == null || PeriodEndPicker == null) return;
+        if (PeriodStartPicker == null || PeriodEndPicker == null)
+            return;
         PeriodStartPicker.IsEnabled = NoPeriodStart.IsChecked != true;
         PeriodEndPicker.IsEnabled = NoPeriodEnd.IsChecked != true;
-        if (document != null && !busy) { dirty = true; EditorStatus.Text = "Unsaved effective-period changes."; }
+        if (document != null && !busy)
+        {
+            dirty = true;
+            EditorStatus.Text = "Unsaved effective-period changes.";
+        }
     }
     private void BeginTransitionEdit(object sender, DataGridBeginningEditEventArgs e) => previousTime = (e.Row.Item as ScheduleEntry)?.Time;
     private void TransitionEdited(object sender, DataGridCellEditEndingEventArgs e)
     {
-        if (e.EditAction != DataGridEditAction.Commit) return;
-        if (e.Column.DisplayIndex == 0 && e.EditingElement is TextBox editor)
+        if (e.EditAction != DataGridEditAction.Commit)
+            return;
+        if (sender is DataGrid grid && e.Column == grid.Columns[0] && e.EditingElement is TextBox editor)
         {
             try
             {
-                if (ScheduleEntry.ParseMinute(editor.Text) >= 1440) throw new FormatException("A transition must occur before 24:00.");
+                if (ScheduleEntry.ParseMinute(editor.Text) >= 1440)
+                    throw new FormatException("A transition must occur before 24:00.");
             }
             catch (FormatException ex)
             {
                 e.Cancel = true;
-                if (e.Row.Item is ScheduleEntry entry && previousTime != null) entry.Time = previousTime;
-                EditorStatus.Text = ex.Message; EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex);
+                if (e.Row.Item is ScheduleEntry entry && previousTime != null)
+                    entry.Time = previousTime;
+                EditorStatus.Text = ex.Message;
+                EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex);
                 return;
             }
         }
@@ -210,14 +261,16 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private void ToggleLabels(object sender, RoutedEventArgs e)
     {
-        if (document == null) return;
+        if (document == null)
+            return;
         document.OccupancyLabels = OccupancyLabels.IsChecked == true;
         DefaultSummary.Text = "Default: " + document.DefaultLabel + " · Weekly program repeats Monday through Sunday";
         WeekView.InvalidateVisual();
     }
     private void DefaultEdited(object sender, RoutedEventArgs e)
     {
-        if (document == null || busy) return;
+        if (document == null || busy)
+            return;
         document.DefaultValue = DefaultValueBox.Text;
         dirty = true;
         DefaultSummary.Text = "Default: " + document.DefaultLabel + " · Unsaved local change";
@@ -225,25 +278,52 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     private async void SaveSchedule(object sender, RoutedEventArgs e)
     {
-        if (document == null || busy) return;
+        if (document == null || busy)
+            return;
         if (!Transitions.CommitEdit(DataGridEditingUnit.Cell, true) || !Transitions.CommitEdit(DataGridEditingUnit.Row, true) || !ExceptionTimes.CommitEdit(DataGridEditingUnit.Cell, true) || !ExceptionTimes.CommitEdit(DataGridEditingUnit.Row, true))
         {
             EditorStatus.Text = "Finish or cancel the current transition edit before saving.";
             return;
         }
-        try { foreach (var day in document.Days) foreach (var entry in day) _ = entry.Minute; }
+        try
+        {
+            foreach (var day in document.Days)
+                foreach (var entry in day)
+                    _ = entry.Minute;
+        }
         catch (FormatException ex) { EditorStatus.Text = ex.Message; EditorStatus.ToolTip = OperationAlert.Details("Schedule editor", ex); return; }
         var days = document.Days.Select(day => day.OrderBy(e => e.Minute).Select(e => new { time = e.Time, type = e.Type, value = e.Value }).ToArray()).ToArray();
-        if (document.PeriodRaw != null && (NoPeriodStart.IsChecked != true && PeriodStartPicker.SelectedDate == null || NoPeriodEnd.IsChecked != true && PeriodEndPicker.SelectedDate == null)) { EditorStatus.Text = "Select valid effective dates or choose an unbounded end."; return; }
+        if (document.PeriodRaw != null && (NoPeriodStart.IsChecked != true && PeriodStartPicker.SelectedDate == null || NoPeriodEnd.IsChecked != true && PeriodEndPicker.SelectedDate == null))
+        {
+            EditorStatus.Text = "Select valid effective dates or choose an unbounded end.";
+            return;
+        }
         var periodStart = NoPeriodStart.IsChecked == true ? "*" : PeriodStartPicker.SelectedDate?.ToString("yyyy-MM-dd");
         var periodEnd = NoPeriodEnd.IsChecked == true ? "*" : PeriodEndPicker.SelectedDate?.ToString("yyyy-MM-dd");
         var preview = $"Default: {document.DefaultType} {document.DefaultValue}\nEffective: {periodStart} → {periodEnd}\nExceptions: {document.Exceptions.Count}\n" + string.Join("\n", document.Exceptions.Take(15).Select(x => $"Priority {x.Priority} · {(x.CalendarReference.Length > 0 ? x.CalendarReference : x.Rule.Summary)} · {x.Times.Count} values")) + "\n" + string.Join("\n", days.Select((day, index) => DayNames[index] + ": " + (day.Length == 0 ? "Default" : string.Join("; ", day.Select(e => $"{e.time} {e.type} {e.value}")))));
-        if (preview.Length > 4000) preview = preview[..4000] + "\n… Review the complete program in the editor.";
-        if (MessageBox.Show(OwnerWindow, $"{peer.Caption} at {peer.Address}\nRoute {peer.Route}\nObject {objectId} / weekly-schedule\n\n{preview}\n\nSend this weekly program?", "Save weekly schedule", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (preview.Length > 4000)
+            preview = preview[..4000] + "\n… Review the complete program in the editor.";
+        if (MessageBox.Show(OwnerWindow, $"{peer.Caption} at {peer.Address}\nRoute {peer.Route}\nObject {objectId} / weekly-schedule\n\n{preview}\n\nSend this weekly program?", "Save weekly schedule", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
         SetBusy(true);
         try
         {
-            await engine.Call("schedule-write", new { device = peer.Key, @object = objectId, expectedRaw = document.Raw, value = JsonSerializer.Serialize(days), defaultType = document.DefaultError == null ? document.DefaultType : "", defaultValue = document.DefaultValue, expectedDefaultRaw = document.DefaultRaw, exceptions = document.ExceptionsRaw != null ? document.Exceptions : null, expectedExceptionsRaw = document.ExceptionsRaw, periodStart, periodEnd, expectedPeriodRaw = document.PeriodRaw, confirmed = true });
+            await engine.Call("schedule-write", new
+            {
+                device = peer.Key,
+                @object = objectId,
+                expectedRaw = document.Raw,
+                value = JsonSerializer.Serialize(days),
+                defaultType = document.DefaultError == null ? document.DefaultType : "",
+                defaultValue = document.DefaultValue,
+                expectedDefaultRaw = document.DefaultRaw,
+                exceptions = document.ExceptionsRaw != null ? document.Exceptions : null,
+                expectedExceptionsRaw = document.ExceptionsRaw,
+                periodStart,
+                periodEnd,
+                expectedPeriodRaw = document.PeriodRaw,
+                confirmed = true
+            });
             dirty = false;
             EditorStatus.Text = "Weekly schedule acknowledged. Refreshing device readback…";
         }
@@ -253,7 +333,11 @@ public partial class ScheduleEditorControl : UserControl, IObjectEditor
     }
     public bool CanLeave()
     {
-        if (busy) { EditorStatus.Text = "Wait for the device operation to finish before navigating away."; return false; }
+        if (busy)
+        {
+            EditorStatus.Text = "Wait for the device operation to finish before navigating away.";
+            return false;
+        }
         return !dirty || MessageBox.Show(OwnerWindow, "Discard unsaved schedule edits?", "Leave schedule", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 }

@@ -77,6 +77,11 @@ internal static class DisplayChecks
         Check(WorkbenchExport.Diagnostic(range.RootElement)!["displayFlags"]!.GetValue<string>() == "Includes first item · More items available", "ReadRange flags are unclear.");
         Check(new ActivityRow("", "", "", "remote BACnet Reject reason 9 (invoke 3)").DisplayResult.Contains("Unrecognized service (9)", StringComparison.Ordinal),
             "Activity did not name a rejection.");
+        var decodedRule = new CalendarRule { Kind = "week", Month = "13", Week = "1", Weekday = "1" };
+        Check(decodedRule.Summary == "Odd months · Days 1–7 (1) · Monday" && decodedRule.Weekday == "1",
+            "Calendar readback lost the weekday label or changed the wire value.");
+        Check(new CalendarRule { Kind = "date", Weekday = "7" }.Summary.EndsWith("Sunday", StringComparison.Ordinal),
+            "Calendar weekday 7 must wrap to Sunday.");
         Check(new CalendarRule { Kind = "week", Month = "2", Week = "6", Weekday = "Mon" }.Summary == "February (2) · Last 7 days (6) · Monday", "Calendar rule uses numeric codes alone.");
         Check(new ScheduleEntry { Type = "enumerated", Value = "7" }.Label == "Choice 7", "Unknown schedule choice is unlabeled.");
         Console.WriteLine("PASS: BACnet labels resolve known values, flags and errors while preserving raw values in editors and saved/exported files.");
