@@ -119,6 +119,14 @@ controller or making new protocol-certification claims.
    `Mac-Apple-Silicon.dmg` and `Mac-Intel.dmg` filenames for distribution.
    Include the actual app signing, notarization and native testing status in
    the release notes. Disk image creation does not provide notarization.
+   The **Build and test Mac disk images** workflow runs this step on both
+   native architectures. Stage only verified app bundles as `osx-arm64.zip`
+   and `osx-x64.zip` on an unpublished `mac-stage-` draft targeting the merge
+   SHA. Dispatch from that exact main revision with the draft ID and each ZIP's
+   SHA-256. The jobs copy each app into a temporary Applications folder, eject
+   the disk, verify and launch the copy, and return tested DMGs to the draft.
+   Verify their hashes before copying them to the official release. Keep
+   staging ZIPs and private evidence out of the published release.
 5. Publish GitHub Release notes and verified packages with checksums. Keep Windows
    primary.
    Check the user-facing steps against the exact packaged build. Record package
