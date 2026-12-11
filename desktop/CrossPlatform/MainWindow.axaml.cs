@@ -67,6 +67,8 @@ public partial class MainWindow : Window
         ObjectGrid.ItemsSource = objectView = new DataGridCollectionView(objects);
         PropertyGrid.ItemsSource = properties;
         WatchGrid.ItemsSource = watches;
+        watches.CollectionChanged += (_, _) => UpdateWatchActions();
+        UpdateWatchActions();
         ActivityGrid.ItemsSource = activity;
         timer.Tick += TimerTick;
         Transport.SelectionChanged += (_, _) => UpdateTransportFields();
@@ -587,6 +589,23 @@ public partial class MainWindow : Window
             Status.Text = InventorySummary.Text;
             NavigationSummary.Text = $"{update.GetProperty("completed")} / {update.GetProperty("total")} objects · {peer.Address}";
         }, DispatcherPriority.Background).GetTask());
+        ApplyInventory(peer, result, enrich);
+        return result;
+    }
+
+    private async Task RefreshManagedObjects(Peer peer)
+    {
+        // Reconcile the completed list with the existing rows. Streaming a new
+        // list into an empty sidebar loses observations on unrelated objects.
+        var result = await Engine.Call("object-list", new
+        {
+            device = peer.Key
+        });
+        ApplyInventory(peer, result, false);
+    }
+
+    private void ApplyInventory(Peer peer, JsonElement result, bool enrich)
+    {
         var items = Decode<List<ObjectRow>>(result.GetProperty("objects"));
         var rows = result.TryGetProperty("enrichment", out var enriched) ? Rows(enriched) : [];
         // Index once instead of scanning all property results three times per
@@ -634,7 +653,6 @@ public partial class MainWindow : Window
         if (result.TryGetProperty("enrichmentError", out var error))
             InventorySummary.Text += " · INCOMPLETE: " + error.GetString();
         Status.Text = InventorySummary.Text;
-        return result;
     }
 
     private async void RefreshInventory(object? sender, RoutedEventArgs e) => await RunRead("Read object list", async () => { await LoadInventory(CurrentPeer, false); await ReadObjectNames(CurrentPeer); });
@@ -917,6 +935,7 @@ public partial class MainWindow : Window
             && snapshot.All(row => row.Identity != previous.Identity))
             snapshot.Add(previous);
         PropertyEditPolicy.Apply(snapshot);
+        PropertyErrorColumn.IsVisible = snapshot.Any(row => row.Error.Length > 0);
         PropertyChangeColumn.IsVisible = snapshot.Any(row => row.CanEdit);
         replacingPropertyRows = true;
         try
@@ -1127,9 +1146,25 @@ public partial class MainWindow : Window
         watches.Add(watch);
         dirty = true;
     }
+    private void UpdateWatchActions()
+    {
+        MonitorButton.IsEnabled = PollNowButton.IsEnabled = watches.Count > 0;
+        if (watches.Count == 0)
+        {
+            polling = false;
+            MonitorButton.Content = "Start polling";
+        }
+    }
+
     private async void WatchObjects(object? sender, RoutedEventArgs e) => await Run("Add watches", async () =>
     {
-        foreach (var item in ObjectGrid.SelectedItems.Cast<ObjectRow>().ToList())
+        var selected = ObjectGrid.SelectedItems.Cast<ObjectRow>().Where(item => !item.Object.StartsWith("8:", StringComparison.Ordinal)).ToList();
+        if (selected.Count == 0)
+        {
+            Status.Text = "Select a point in Explorer to watch its present value.";
+            return;
+        }
+        foreach (var item in selected)
             await AddWatch(CurrentPeer, item.Object, "present-value", null);
         Status.Text = $"{watches.Count} watches configured.";
     });
@@ -1154,7 +1189,8 @@ public partial class MainWindow : Window
     {
         if (!connected)
             throw new InvalidOperationException("Connect first.");
-        _ = Integer(PollInterval, 1, 3600);
+        if (!polling)
+            _ = Integer(PollInterval, 1, 3600);
         polling = !polling;
         nextPoll = DateTimeOffset.MinValue;
         MonitorButton.Content = polling ? "Stop polling" : "Start polling";

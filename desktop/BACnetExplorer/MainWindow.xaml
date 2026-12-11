@@ -267,7 +267,7 @@
                     <DataGridTextColumn Header="Value" Binding="{Binding DisplayValue}" Width="*" MinWidth="140">
                       <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding DisplayValue}" /></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Error" Binding="{Binding DisplayError}" Width="180">
+                    <DataGridTextColumn x:Name="PropertyErrorColumn" Header="Error" Binding="{Binding DisplayError}" Width="180">
                       <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding DisplayError}" /></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Access" Binding="{Binding AccessStatus}" Width="105"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding AccessReason}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
@@ -358,7 +358,7 @@
             </Grid.RowDefinitions>
             <WrapPanel Margin="0,0,0,12">
               <Button x:Name="MonitorButton" Content="Start polling" Click="ToggleMonitor" />
-              <Button Content="Read now" Click="PollNow" />
+              <Button x:Name="PollNowButton" Content="Read now" Click="PollNow" />
               <TextBlock Text="Interval (s)" />
               <TextBox x:Name="PollInterval" Text="3" Width="60" />
               <Button Content="Subscribe COV" Click="SubscribeCov" />

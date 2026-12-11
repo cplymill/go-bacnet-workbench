@@ -7,6 +7,7 @@ public partial class MainWindow
 {
     private ColumnDefinition PropertyEditColumn => PropertyInspectorContent.ColumnDefinitions[2];
     private ColumnDefinition PropertyEditDivider => PropertyInspectorContent.ColumnDefinitions[1];
+    private DataGridColumn PropertyErrorColumn => PropertyGrid.Columns[3];
     private DataGridColumn PropertyChangeColumn => PropertyGrid.Columns[^1];
 
     private sealed record PropertyDraft(string Value, string Priority, string? Weekday, string[] Items, bool Advanced, int Start, int Length);

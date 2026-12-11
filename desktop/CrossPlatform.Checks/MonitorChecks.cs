@@ -32,6 +32,14 @@ internal static class MonitorChecks
     {
         // Construct the real controls without showing a window or firing Loaded/network initialization.
         var window = TestWindow.Open();
+        var monitor = window.FindControl<Button>("MonitorButton")!;
+        var empty = Field<ObservableCollection<Watch>>(window, "watches");
+        Check(!monitor.IsEnabled, "Polling enabled with no watches.");
+        empty.Add(new Watch());
+        Check(monitor.IsEnabled, "First watch did not enable polling.");
+        Set(window, "polling", true);
+        empty.Clear();
+        Check(!monitor.IsEnabled && !Field<bool>(window, "polling"), "Removing the last watch left polling active.");
         Set(window, "connected", true);
         Set(window, "polling", true);
         Set(window, "nextPoll", DateTimeOffset.UtcNow.AddMinutes(10));

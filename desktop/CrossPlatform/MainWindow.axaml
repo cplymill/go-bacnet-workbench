@@ -341,7 +341,7 @@
             </Grid.RowDefinitions>
             <WrapPanel Margin="0,0,0,12">
               <Button x:Name="MonitorButton" Content="Start polling" Click="ToggleMonitor" />
-              <Button Content="Read now" Click="PollNow" />
+              <Button x:Name="PollNowButton" Content="Read now" Click="PollNow" />
               <TextBlock Text="Interval (s)" />
               <TextBox x:Name="PollInterval" Text="3" Width="60" />
               <Button Content="Subscribe COV" Click="SubscribeCov" />

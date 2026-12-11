@@ -1,0 +1,21 @@
+# Desktop changes for the next release
+
+## Explorer
+
+Windows now keeps each priority tied to its original slot when you move a
+column. On either desktop, pressing Escape while editing a priority restores
+the summary of previously staged changes. The property grid makes room for
+edits by hiding the error column until a read reports an error.
+
+Calendar rules show weekday names and odd or even months for numeric codes.
+Moving the time column in the schedule editor keeps its time validation active.
+
+## Watch and object management
+
+Select a point before using Watch selected. Read now and Start polling become
+available when the first watch is added. Removing the last watch stops polling.
+You can stop an active poll even if the interval field is empty.
+
+Exporting a database leaves Explorer unchanged. Creating or deleting an object
+refreshes the list while retaining observations for objects that remain.
+Use Read names & values to request fresh observations.

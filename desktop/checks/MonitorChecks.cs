@@ -16,7 +16,8 @@ internal static class MonitorChecks
     private static void Set(MainWindow window, string name, object value) => typeof(MainWindow).GetField(name, Private)!.SetValue(window, value);
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 
     internal static void Run()
@@ -32,7 +33,16 @@ internal static class MonitorChecks
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             Dispatcher.CurrentDispatcher.InvokeAsync(async () =>
             {
-                try { OperationAlertChecks.Run(); await CheckMonitoring(); CheckRefreshDraft(); await CheckEngineLoss(); await CheckSingleWrite(); await InventoryChecks.Run(); await DiscoveryChecks.Run(); }
+                try
+                {
+                    OperationAlertChecks.Run();
+                    await CheckMonitoring();
+                    CheckRefreshDraft();
+                    await CheckEngineLoss();
+                    await CheckSingleWrite();
+                    await InventoryChecks.Run();
+                    await DiscoveryChecks.Run();
+                }
                 catch (Exception ex) { failure = ex; }
                 finally { Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
             });
@@ -40,8 +50,10 @@ internal static class MonitorChecks
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        if (!thread.Join(TimeSpan.FromSeconds(60))) throw new TimeoutException("Monitor checks did not finish.");
-        if (failure != null) throw new InvalidOperationException("Monitor regression failed.", failure);
+        if (!thread.Join(TimeSpan.FromSeconds(60)))
+            throw new TimeoutException("Monitor checks did not finish.");
+        if (failure != null)
+            throw new InvalidOperationException("Monitor regression failed.", failure);
         Console.WriteLine("PASS: idle/COV/poll monitoring preserves editor controls, drafts and selection; foreground work yields, failures recover, and polls do not overlap.");
     }
 
@@ -49,14 +61,24 @@ internal static class MonitorChecks
     {
         // Construct the real controls without showing a window or firing Loaded/network initialization.
         var window = new MainWindow();
+        var monitor = (Button)window.FindName("MonitorButton");
+        var empty = Field<ObservableCollection<Watch>>(window, "watches");
+        Check(!monitor.IsEnabled, "Polling enabled with no watches.");
+        empty.Add(new Watch());
+        Check(monitor.IsEnabled, "First watch did not enable polling.");
+        Set(window, "polling", true);
+        empty.Clear();
+        Check(!monitor.IsEnabled && !Field<bool>(window, "polling"), "Removing the last watch left polling active.");
         Set(window, "connected", true);
         Set(window, "polling", true);
         Set(window, "nextPoll", DateTimeOffset.UtcNow.AddMinutes(10));
         var controls = new[] { "DeviceList", "ObjectGrid", "PropertyGrid", "PropertyEditor", "PriorityGrid", "PriorityActions" }
             .Select(name => (UIElement)window.FindName(name)).ToArray();
         var enableChanges = 0;
-        foreach (var control in controls) control.IsEnabledChanged += (_, _) => enableChanges++;
-        for (var tick = 0; tick < 20; tick++) Invoke(window, "TimerTick", null, EventArgs.Empty);
+        foreach (var control in controls)
+            control.IsEnabledChanged += (_, _) => enableChanges++;
+        for (var tick = 0; tick < 20; tick++)
+            Invoke(window, "TimerTick", null, EventArgs.Empty);
         Check(enableChanges == 0, $"Idle monitoring toggled editing/navigation controls {enableChanges} times.");
 
         var previous = Environment.GetEnvironmentVariable("BACNET_WORKBENCH_MONITOR_FIXTURE");
@@ -159,7 +181,14 @@ internal static class MonitorChecks
     private static void CheckRefreshDraft()
     {
         var window = new MainWindow();
-        PropertyRow Row(string value) => new() { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Value = value };
+        PropertyRow Row(string value) => new()
+        {
+            Device = "peer",
+            Object = "2:1",
+            Property = "description",
+            Type = "character-string",
+            Value = value
+        };
         var original = Row("original");
         Invoke(window, "ShowPropertyRows", (object)new[] { original });
         var grid = (DataGrid)window.FindName("PropertyGrid");
@@ -185,7 +214,10 @@ internal static class MonitorChecks
         ((DataGrid)window.FindName("PropertyGrid")).SelectedItem = row;
         var input = (TextBox)window.FindName("WriteValue");
         input.Text = "retain this draft after engine loss";
-        try { await engine.Call("corrupt").WaitAsync(TimeSpan.FromSeconds(1)); }
+        try
+        {
+            await engine.Call("corrupt").WaitAsync(TimeSpan.FromSeconds(1));
+        }
         catch (IOException) { }
         await (Task)Invoke(window, "Monitor")!;
         Check(!Field<bool>(window, "connected"), "Engine loss left the UI claiming it was connected.");
@@ -207,7 +239,8 @@ internal static class MonitorChecks
         await using (engine)
         {
             var window = new MainWindow();
-            Set(window, "engine", engine); Set(window, "connected", true);
+            Set(window, "engine", engine);
+            Set(window, "connected", true);
             var peer = new Peer { Key = "peer", Device = "8:1", Name = "Pipe-only fixture" };
             Set(window, "selectedPeer", peer);
             var row = new PropertyRow { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Value = "original" };
@@ -237,38 +270,80 @@ internal static class MonitorChecks
             if (operation == "fail-next")
             {
                 fail = true;
-                Console.WriteLine(JsonSerializer.Serialize(new { id, result = true }));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    id,
+                    result = true
+                }));
                 continue;
             }
             if (operation == "write-count")
             {
-                Console.WriteLine(JsonSerializer.Serialize(new { id, result = writes }));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    id,
+                    result = writes
+                }));
                 continue;
             }
             if (operation == "write")
             {
                 writes++;
                 savedValue = root.GetProperty("args").GetProperty("value").GetString()!;
-                Console.WriteLine(JsonSerializer.Serialize(new { id, result = new { acknowledged = true, readback = new { rows = new[] { new PropertyRow { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Raw = savedValue == "original" ? "7509006f726967696e616c" : "7514006c6f63616c2066697874757265207772697465", Value = savedValue } } } } }));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    id,
+                    result = new
+                    {
+                        acknowledged = true,
+                        readback = new
+                        {
+                            rows = new[] { new PropertyRow { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Raw = savedValue == "original" ? "7509006f726967696e616c" : "7514006c6f63616c2066697874757265207772697465", Value = savedValue } }
+                        }
+                    }
+                }));
                 continue;
             }
             if (operation == "properties" || operation == "read" && root.GetProperty("args").GetProperty("selections")[0].GetProperty("property").GetString() == "description")
             {
-                Console.WriteLine(JsonSerializer.Serialize(new { id, result = new { rows = new[] { new PropertyRow { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Raw = savedValue == "original" ? "7509006f726967696e616c" : "7514006c6f63616c2066697874757265207772697465", Value = savedValue } } } }));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    id,
+                    result = new
+                    {
+                        rows = new[] { new PropertyRow { Device = "peer", Object = "2:1", Property = "description", Type = "character-string", Raw = savedValue == "original" ? "7509006f726967696e616c" : "7514006c6f63616c2066697874757265207772697465", Value = savedValue } }
+                    }
+                }));
                 continue;
             }
             Thread.Sleep(operation == "read" ? 1100 : 120);
             if (fail)
             {
                 fail = false;
-                Console.WriteLine(JsonSerializer.Serialize(new { id, error = "Simulated monitoring failure" }));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    id,
+                    error = "Simulated monitoring failure"
+                }));
                 continue;
             }
             var row = new PropertyRow { Device = "peer", Object = "2:1", Property = "present-value", Value = "5", Type = "real", At = DateTimeOffset.UtcNow };
             object result = operation == "notifications"
-                ? new { sequence = root.GetProperty("args").GetProperty("after").GetUInt64() + 1, dropped = 0UL, events = new[] { new { process = 7U, rows = new[] { row } } } }
-                : new { rows = new[] { row } };
-            Console.WriteLine(JsonSerializer.Serialize(new { id, result }));
+                ? new
+                {
+                    sequence = root.GetProperty("args").GetProperty("after").GetUInt64() + 1,
+                    dropped = 0UL,
+                    events = new[] { new { process = 7U, rows = new[] { row } } }
+                }
+                : new
+                {
+                    rows = new[] { row }
+                };
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                id,
+                result
+            }));
         }
     }
 }

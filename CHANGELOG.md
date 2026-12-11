@@ -5,6 +5,14 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+- Keep Windows priority writes and releases on the selected slot after column
+  reordering. Canceling an edit now restores the pending summary on both desktops.
+- Preserve Explorer observations through database export and object management,
+  and stop polling when the last watch is removed.
+- Show numeric Calendar weekdays and odd/even months by name, validate schedule
+  times after column reordering, and hide the property error column when empty.
+  See the [desktop release notes](docs/releases/desktop-parity.md).
+
 ## [0.2.28] - 2026-12-11
 
 - On macOS, show Local Network guidance when a UDP send reports an unreachable

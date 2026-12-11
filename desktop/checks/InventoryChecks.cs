@@ -49,6 +49,12 @@ internal static class InventoryChecks
         Check(objects.Count == 10000 && objects[9999].Name == "Point 9999" && objects[9999].Value == "9999", "Large inventory lost object/property correlation.");
         Console.WriteLine($"MEASURE: 10,000 objects / 30,000 properties loaded in {elapsed.Elapsed.TotalMilliseconds:F0} ms (includes fixture IPC and WPF updates).");
 
+        var retained = objects[0];
+        await (Task)Invoke(window, "RefreshManagedObjects", peer)!;
+        Check(objects.Count == 3 && ReferenceEquals(objects[0], retained) && retained.Name == "Point 0" &&
+            retained.Value == "0" && retained.Units == "degrees-celsius", "Management refresh lost retained observations.");
+        Check(peer.Children.OfType<ObjectRow>().SequenceEqual(objects), "Management refresh left stale peer objects.");
+
         ObjectRow? firstPageRow = null;
         var resets = 0;
         void Changed(object? sender, NotifyCollectionChangedEventArgs e)

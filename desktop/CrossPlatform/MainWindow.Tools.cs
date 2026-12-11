@@ -28,7 +28,7 @@ public partial class MainWindow
         });
         ManagementObject.Text = result.GetProperty("object").GetString()!;
         ManagementResult.Text = "Creation acknowledged · " + ManagementObject.Text;
-        await LoadInventory(peer, false);
+        await RefreshManagedObjects(peer);
     });
 
     private async void DeleteDeviceObject(object? sender, RoutedEventArgs e) => await Run("Delete object", async () =>
@@ -44,7 +44,7 @@ public partial class MainWindow
             confirmed = true
         });
         ManagementResult.Text = "Deletion acknowledged · " + id;
-        await LoadInventory(peer, false);
+        await RefreshManagedObjects(peer);
     });
 
     private async void ControlCommunications(object? sender, RoutedEventArgs e) => await Run("Communication control", async () =>
@@ -74,7 +74,10 @@ public partial class MainWindow
         var path = await SavePath($"device-{peer.Instance}.json", "JSON|*.json");
         if (path == null)
             return;
-        var inventory = await LoadInventory(peer, false);
+        var inventory = await Engine.Call("object-list", new
+        {
+            device = peer.Key
+        });
         var ids = Decode<List<ObjectRow>>(inventory.GetProperty("objects"));
         var data = new List<System.Text.Json.Nodes.JsonNode?>();
         long bytes = 0;
