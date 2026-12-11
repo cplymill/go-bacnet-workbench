@@ -11,7 +11,8 @@ internal static class EngineClientChecks
         try
         {
             Environment.SetEnvironmentVariable("BACNET_WORKBENCH_ENGINE_FIXTURE", "1");
-            return new EngineClient(Path.Combine(AppContext.BaseDirectory, "DesktopChecks.exe"));
+            var executable = typeof(EngineClientChecks).Assembly.GetName().Name + (OperatingSystem.IsWindows() ? ".exe" : "");
+            return new EngineClient(Path.Combine(AppContext.BaseDirectory, executable));
         }
         finally { Environment.SetEnvironmentVariable("BACNET_WORKBENCH_ENGINE_FIXTURE", previous); }
     }
