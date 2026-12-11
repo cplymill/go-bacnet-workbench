@@ -1,5 +1,8 @@
 # macOS preview
 
+This guide covers the v0.2.27 download. The [unreleased Mac workspace notes](releases/mac-workspace-preview.md)
+describe the eight-tab interface and its Apple Silicon checks.
+
 Choose the Apple Silicon (`osx-arm64`) or Intel (`osx-x64`) ZIP from
 [GitHub Releases](https://github.com/cplymill/go-bacnet-workbench/releases/latest).
 The v0.2.27 archives contain a self-contained app and matching compiled engine.

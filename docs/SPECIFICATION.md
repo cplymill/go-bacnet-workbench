@@ -14,6 +14,8 @@ for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
 the separately licensed Go BACnet Stack.
 
+For the Mac changes after this release, see the [unreleased Mac notes](releases/mac-workspace-preview.md).
+
 ## Contents
 
 1. [Product and architecture](#1-product-and-architecture)
@@ -582,11 +584,7 @@ guarantee that a device returned all requested information.
 - [Shared IPC client](../desktop/BACnetExplorer/EngineClient.cs),
   [edit policy](../desktop/BACnetExplorer/PropertyEditPolicy.cs),
   [value editors](../desktop/BACnetExplorer/PropertyValueEditor.cs).
-- [Mac window](../desktop/CrossPlatform/WorkbenchWindow.cs),
-  [connections](../desktop/CrossPlatform/WorkbenchWindow.Connection.cs),
-  [structured editors](../desktop/CrossPlatform/WorkbenchWindow.Editors.cs),
-  [monitoring/persistence](../desktop/CrossPlatform/WorkbenchWindow.Data.cs),
-  [management/advanced tools](../desktop/CrossPlatform/WorkbenchWindow.Tools.cs).
+- The [v0.2.27 Mac source](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.27/desktop/CrossPlatform) implements the released preview. The [current Mac workspace](../desktop/CrossPlatform/MainWindow.axaml) and its [event handlers](../desktop/CrossPlatform/MainWindow.axaml.cs) implement the eight-tab interface.
 - [Adapter dispatch and read/write behavior](../cmd/bacnet-explorer-engine/backend.go),
   [request lifecycle](../cmd/bacnet-explorer-engine/main.go),
   [management/file services](../cmd/bacnet-explorer-engine/tools.go),

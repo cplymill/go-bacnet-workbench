@@ -3,6 +3,12 @@
 Release tags and published assets remain immutable. Detailed evidence and guides
 are in `docs/`; installation downloads are on GitHub Releases.
 
+## [Unreleased]
+
+- Bring the Windows eight-tab workspace to macOS, including the property and
+  priority editors, graphical weekly schedules, calendar rules, snapshots,
+  trend exports, and device management. See the [Mac preview notes](docs/releases/mac-workspace-preview.md).
+
 ## [0.2.27] - 2026-12-11
 
 - Rebuild the bundled BACnet engines with the Go 1.27.5 security release for
