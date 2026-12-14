@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.34
+**Released version covered:** 0.2.35
 
-**Application source:** [v0.2.34 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.34)
+**Application source:** [v0.2.35 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.35)
 
 **Primary application:** Windows x64 desktop
 
 **Additional distribution:** macOS desktop, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.34 source.
+This specification describes application behavior in the 0.2.35 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.34-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.34-Mac-Apple-Silicon.dmg` | Apple Silicon disk image |
-| macOS Intel | `GoBACnetWorkbench-0.2.34-Mac-Intel.dmg` | Intel disk image |
+| Windows x64 | `GoBACnetWorkbench-0.2.35-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.35-Mac-Apple-Silicon.dmg` | Apple Silicon disk image |
+| macOS Intel | `GoBACnetWorkbench-0.2.35-Mac-Intel.dmg` | Intel disk image |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -537,7 +537,7 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.34 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.34) record the source revision,
+The [v0.2.35 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.35) record the source revision,
 package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.

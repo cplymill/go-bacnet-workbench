@@ -5,6 +5,12 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-14
+
+- Align the Mac Watch & trends list and chart with Windows when connection
+  settings are expanded. Check both layouts at standard and compact window sizes.
+- Windows keeps its existing layout and uses the same release version as Mac.
+
 ## [0.2.34] - 2026-12-14
 
 - Show “1 difference” for a single snapshot change. Saved snapshots and
