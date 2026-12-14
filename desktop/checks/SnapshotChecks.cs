@@ -4,8 +4,10 @@ using System.Text.Json;
 using BACnetExplorer;
 #if WINDOWS
 using System.Windows.Controls;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
 #else
 using Avalonia.Controls;
+using HorizontalAlignment = Avalonia.Layout.HorizontalAlignment;
 #endif
 
 internal static class SnapshotChecks
@@ -51,6 +53,33 @@ internal static class SnapshotChecks
         Set("connected", true);
         var peer = new Peer { Key = "fixture", Device = "8:1" };
         Set("selectedPeer", peer);
+        var back = Control<Button>("BackButton");
+        var discover = Control<Button>("DiscoverButton");
+#if WINDOWS
+        var root = (System.Windows.FrameworkElement)window.Content;
+        void Layout()
+        {
+            var size = new System.Windows.Size(1530, 850);
+            root.Measure(size);
+            root.Arrange(new System.Windows.Rect(size));
+            root.UpdateLayout();
+        }
+        double Width(Button b) => b.ActualWidth;
+#else
+        void Layout() => window.UpdateLayout();
+        double Width(Button b) => b.Bounds.Width;
+#endif
+        Layout();
+        var sidebar = Width(discover);
+        Set("focusedPeer", peer);
+        Call("SetNavigationView");
+        Layout();
+        Require(sidebar > 200 && Math.Abs(Width(back) - sidebar) < 1 &&
+            back.HorizontalContentAlignment == HorizontalAlignment.Center && discover.HorizontalContentAlignment == HorizontalAlignment.Center,
+            "All devices and Discover must span the same sidebar with centered labels.");
+        Console.WriteLine($"PASS: All devices and Discover centered at {sidebar:F1} DIPs.");
+        Set("focusedPeer", null);
+        Call("SetNavigationView");
         var objects = Field<System.Collections.ObjectModel.ObservableCollection<ObjectRow>>("objects");
         objects.Add(new ObjectRow { Owner = peer, Object = "10:7", Name = "Setpoints" });
         objects.Add(new ObjectRow { Owner = peer, Object = "0:1" });
@@ -64,10 +93,55 @@ internal static class SnapshotChecks
         Call("CheckContents", null, null);
         await Wait();
         Require(Control<TextBlock>("FileSample").Text!.Contains("text"), "File preview did not sample the selected object.");
+        Require(Field<string>("reportedFileType") == "text/csv", "File type hint was lost.");
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        Task Download(Func<string, string, Task<string>> save) => (Task)Call("DownloadTo", save)!;
+        try
+        {
+            await Download((name, filter) =>
+            {
+                Require(name == "bacnet-file.csv" && filter.Contains("*.csv"), "Metadata did not guide the stream name.");
+                return Task.FromResult(path);
+            });
+            Require(File.ReadAllBytes(path).AsSpan().SequenceEqual("Setpoint,22"u8), "Stream bytes changed.");
+            Control<TextBox>("FileOffset").Text = "9";
+            await Download((name, _) =>
+            {
+                Require(name == "bacnet-file.bin", "Partial stream misidentified.");
+                return Task.FromResult(path);
+            });
+            Require(File.ReadAllBytes(path).AsSpan().SequenceEqual("22"u8), "Partial file offset lost.");
+            Control<TextBox>("FileOffset").Text = "0";
+            try
+            {
+                await Download((_, _) => throw new OperationCanceledException());
+                throw new InvalidOperationException("Save cancellation was ignored.");
+            }
+            catch (OperationCanceledException) { }
+            Require(File.ReadAllBytes(path).AsSpan().SequenceEqual("22"u8), "Canceled Save modified the file.");
+            Control<CheckBox>("RecordMode").IsChecked = true;
+            await Download((name, _) =>
+            {
+                Require(name == "bacnet-records.json", "Record mode must preserve its format.");
+                return Task.FromResult(path);
+            });
+            Require(JsonSerializer.Deserialize<string[]>(File.ReadAllText(path))!.SequenceEqual(new[] { "AQI=", "Aw==" }),
+                "Record boundaries changed.");
+            Control<CheckBox>("RecordMode").IsChecked = false;
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+        Console.WriteLine("PASS: multi-block file download, partial bytes, canceled Save and Base64 records.");
         Control<ComboBox>("CaptureMode").SelectedIndex = 1;
         Call("CaptureBaseline", null, null);
         await Wait();
-        Require(Snapshot.IsFull(Field<List<PropertyRow>>("baseline")), "Full capture selection ignored.");
+        var captured = Field<List<PropertyRow>>("baseline");
+        Require(Snapshot.IsFull(captured), "Full capture selection ignored.");
+        var summary = Control<TextBlock>("SnapshotSummary");
+        Call("CompareSnapshot", captured, "File");
+        Require(summary.Text!.StartsWith("0 differences · "), "Zero changes must use the plural.");
+        var omitted = captured.First(row => row.Property == "object-name");
+        Call("CompareSnapshot", captured.Where(row => row != omitted).ToList(), "File");
+        Require(summary.Text!.StartsWith("1 difference · "), "One change must use the singular.");
         await engine.Call("fixture-mode", new
         {
             mode = "changed"
@@ -77,6 +151,8 @@ internal static class SnapshotChecks
         await Wait();
         Require(Field<List<Difference>>("differences").Count == 6 && Control<Button>("ExportDiffButton").IsEnabled,
             "Live comparison did not reuse the full baseline mode.");
+        Require(summary.Text!.StartsWith("6 differences · "), "Multiple changes must use the plural.");
+        Console.WriteLine("PASS: snapshot summaries for zero, one and multiple differences.");
         Call("SetBaseline", new List<PropertyRow>());
         Require(!Control<Button>("ExportDiffButton").IsEnabled, "A stale comparison can still be exported.");
         objects.Clear();
@@ -284,15 +360,39 @@ internal static class SnapshotChecks
         unrelated.Device = second.Key;
         var partial = file.Details([failed, unrelated, Row("file-access-method", "enumerated:0")]);
         Require(partial.Summary.Contains("Size unavailable") && partial.Records == true, "Wrong target, size or record mode.");
-        Require(FileChoice.Detect("Temp,Value\nSetpoint,22"u8, true).Contains("text")
-            && FileChoice.Detect([0x41, 0xc3], false).Contains("text")
-            && FileChoice.Detect([0, 1, 2], true).Contains("binary")
-            && FileChoice.Detect([], true) == "Empty file"
-            && FileChoice.Detect("PK\x03\x04"u8, false).Contains("ZIP")
-            && FileChoice.Detect("%PDF-"u8, false) == "PDF", "File sample classification failed.");
-        Require(FileDownload.Format(false, 0).Name.EndsWith(".bin") && FileDownload.Format(false, 1).Name.EndsWith(".txt")
-            && FileDownload.Format(false, 2).Name.EndsWith(".csv") && FileDownload.Format(true, 1).Name.EndsWith(".json"),
-            "Download name or record mode changed.");
+        Require(FileDownload.Detect([0x41, 0xc3], false).Description.Contains("text")
+            && FileDownload.Detect([], true).Description == "Empty file", "File sample classification failed.");
+        void CheckName(string extension, ReadOnlySpan<byte> data, string type = "", int start = 0)
+        {
+            var format = FileDownload.ForStream(data, start, type);
+            Require(format.Name == $"bacnet-file.{extension}" && format.Filter.Contains($"|*.{extension}|"),
+                $"Expected .{extension}, got {format.Name} for {type} at {start}.");
+        }
+        CheckName("csv", "Temp,Value\r\n\"Room, 1\",22\r\n"u8);
+        CheckName("csv", "A,B\nC,D"u8);
+        CheckName("csv", "one;two"u8, "Text/CSV; charset=utf-8");
+        CheckName("txt", "Room, 22"u8);
+        CheckName("txt", "One,two\nThree,four,five"u8);
+        CheckName("txt", "Setpoint 22°C"u8, "application/octet-stream");
+        CheckName("txt", [0xff, 0xfe, 65, 0]);
+        CheckName("txt", [0xfe, 0xff, 0, 65]);
+        CheckName("bin", "Setpoint,22\0"u8, "text/csv");
+        CheckName("bin", [0x41, 0xc3], "text/plain");
+        CheckName("bin", [], "csv");
+        CheckName("pdf", "%PDF-1.7\n% fixture"u8, "text/csv");
+        CheckName("zip", [80, 75, 3, 4, 0, 0, 0, 0], "text/plain");
+        CheckName("gz", [31, 139, 8, 0, 0, 0, 0, 0]);
+        CheckName("png", [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
+        CheckName("gif", "GIF89a"u8);
+        CheckName("jpg", [255, 216, 255, 225, 0, 2]);
+        CheckName("bin", [0, 127, 192, 8, 1], "text/csv");
+        CheckName("bin", []);
+        CheckName("txt", "North Δ · 21°C\r\n😀"u8, "text/plain");
+        CheckName("txt", [255, 254, 65, 0, 66, 0]);
+        CheckName("csv", "time,temperature\r\n11,21\r\n12,22\r\n"u8, "text/csv");
+        CheckName("bin", "xxx%PDF-1.7\nfixture"u8[3..], "application/pdf", 3);
+        CheckName("bin", [.. System.Text.Encoding.UTF8.GetBytes(new string('A', 1500)), 0, 255], "text/plain");
+        CheckName("txt", System.Text.Encoding.UTF8.GetBytes(new string('a', 47) + "Δ" + new string('b', 300)), "text/plain");
         Console.WriteLine("PASS: Device-specific File picker, reported size/type, sample detection and download names.");
     }
 
@@ -414,19 +514,32 @@ internal static class SnapshotChecks
                 size.Value = "24";
                 var access = Row("10:7", "read-only");
                 access.Value = "true";
+                var type = Row("10:7", "file-type");
+                type.Value = "text/csv";
                 result = new
                 {
-                    rows = new[] { size, access }
+                    rows = new[] { size, access, type }
                 };
             }
             else if (operation == "file-read" && args.GetProperty("object").GetString() == "10:7"
-                && args.GetProperty("offset").GetInt32() == 0 && args.GetProperty("fileCount").GetInt32() <= 1024)
-                result = new
-                {
-                    offset = 0,
-                    data = Convert.ToBase64String("Setpoint,22"u8),
-                    eof = true
-                };
+                && args.GetProperty("fileCount").GetInt32() <= 1024)
+            {
+                var offset = args.GetProperty("offset").GetInt32();
+                if (args.GetProperty("recordMode").GetBoolean())
+                    result = new
+                    {
+                        offset,
+                        records = new[] { offset == 0 ? "AQI=" : "Aw==" },
+                        eof = offset == 1
+                    };
+                else
+                    result = new
+                    {
+                        offset,
+                        data = Convert.ToBase64String(offset == 0 ? "Setpoint,"u8 : "22"u8),
+                        eof = offset == 9
+                    };
+            }
             else if (operation == "read")
             {
                 reads++;

@@ -179,70 +179,8 @@ public partial class MainWindow
         finally { RestartPassword.Clear(); }
     });
 
-    private async void DownloadFile(object? sender, RoutedEventArgs e) => await Run("Download BACnet file", async () =>
-    {
-        var peer = CurrentPeer;
-        var file = CurrentFile(peer);
-        var id = file.Id;
-        var offset = (long)Integer(FileOffset, 0, int.MaxValue);
-        var recordMode = RecordMode.IsChecked == true;
-        var format = FileDownload.Format(recordMode, StreamFormat.SelectedIndex);
-        var path = await SavePath(format.Name, format.Filter);
-        using var stream = new MemoryStream();
-        var records = new List<string>();
-        long total = 0;
-        for (var blocks = 0; blocks < 65536; blocks++)
-        {
-            if (cancelRequested)
-                throw new OperationCanceledException("File download canceled. No output file was committed.");
-            var result = await Engine.Call("file-read", new
-            {
-                device = peer.Key,
-                @object = id,
-                offset,
-                recordMode,
-                fileCount = recordMode ? 1 : Math.Clamp(peer.MaxApdu - 80, 32, 1024)
-            });
-            if (result.GetProperty("offset").GetInt64() != offset)
-                throw new IOException("File response offset did not match the request.");
-            long progress;
-            if (recordMode)
-            {
-                var data = result.GetProperty("records");
-                progress = data.ValueKind == JsonValueKind.Array ? data.GetArrayLength() : 0;
-                if (progress > 0)
-                    foreach (var record in data.EnumerateArray())
-                    {
-                        var text = record.GetString() ?? "";
-                        total += Convert.FromBase64String(text).Length;
-                        records.Add(text);
-                    }
-            }
-            else
-            {
-                var data = Convert.FromBase64String(result.GetProperty("data").GetString() ?? "");
-                progress = data.Length;
-                total += data.Length;
-                stream.Write(data);
-            }
-            if (total > 16 * 1024 * 1024)
-                throw new IOException("Download exceeds the 16 MiB transfer limit.");
-            FileProgress.Text = $"Received {total:N0} bytes · offset {offset} · block {blocks + 1}";
-            if (result.GetProperty("eof").GetBoolean())
-            {
-                if (recordMode)
-                    SaveAtomic(path, JsonSerializer.Serialize(records));
-                else
-                    SaveBytesAtomic(path, stream.ToArray());
-                FileProgress.Text = $"Saved {total:N0} bytes to {path}. Download is a sequence of reads; a changing peer file is not an atomic snapshot.";
-                return;
-            }
-            if (progress == 0)
-                throw new IOException("File read made no progress before EOF.");
-            offset += progress;
-        }
-        throw new IOException("Download exceeds 65,536 blocks.");
-    });
+    private async void DownloadFile(object? sender, RoutedEventArgs e) =>
+        await Run("Download BACnet file", () => DownloadTo(SavePath));
 
     private async void UploadFile(object? sender, RoutedEventArgs e) => await Run("Upload BACnet file", async () =>
     {
@@ -262,7 +200,6 @@ public partial class MainWindow
         {
             recordMode = reportedMode.Value;
             RecordMode.IsChecked = recordMode;
-            StreamFormat.IsEnabled = !recordMode;
         }
         var inputPath = await OpenPath(recordMode ? "Base64 records JSON|*.json" : "All files|*.*");
         if (new FileInfo(inputPath).Length > 16 * 1024 * 1024)

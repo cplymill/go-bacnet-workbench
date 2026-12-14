@@ -10,9 +10,9 @@
       <StackPanel>
         <Calendar x:Name="DatePicker" SelectionMode="MultipleRange" HorizontalAlignment="Stretch" />
         <TextBlock Text="Select dates in the calendar, then add individual dates or one inclusive range." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,8" />
-        <Button Content="Add selected dates" Click="AddSelectedDates" Margin="0,0,0,7" />
-        <Button Content="Add selected range" Click="AddSelectedRange" Margin="0,0,0,7" />
-        <Button Content="Add recurring rule" Click="AddRecurringRule" Margin="0,0,0,7" />
+        <Button Content="Add selected dates" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="AddSelectedDates" Margin="0,0,0,7" />
+        <Button Content="Add selected range" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="AddSelectedRange" Margin="0,0,0,7" />
+        <Button Content="Add recurring rule" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="AddRecurringRule" Margin="0,0,0,7" />
       </StackPanel>
       <DockPanel Grid.Column="2">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7"><Button Content="Remove selected" DockPanel.Dock="Right" Click="RemoveRules" /><TextBlock Text="Calendar date list" FontWeight="SemiBold" /></DockPanel>

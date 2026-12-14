@@ -2,8 +2,8 @@
 
 Choose **Apple menu → About This Mac**, then download the matching disk image.
 
-- **Apple chip** — [Mac Apple Silicon](https://github.com/cplymill/go-bacnet-workbench/releases/download/v0.2.33/GoBACnetWorkbench-0.2.33-Mac-Apple-Silicon.dmg)
-- **Intel processor** — [Mac Intel](https://github.com/cplymill/go-bacnet-workbench/releases/download/v0.2.33/GoBACnetWorkbench-0.2.33-Mac-Intel.dmg)
+- **Apple chip** — [Mac Apple Silicon](https://github.com/cplymill/go-bacnet-workbench/releases/download/v0.2.34/GoBACnetWorkbench-0.2.34-Mac-Apple-Silicon.dmg)
+- **Intel processor** — [Mac Intel](https://github.com/cplymill/go-bacnet-workbench/releases/download/v0.2.34/GoBACnetWorkbench-0.2.34-Mac-Intel.dmg)
 
 ## Install in Applications
 
@@ -13,8 +13,8 @@ Choose **Apple menu → About This Mac**, then download the matching disk image.
 3. Eject the disk image and open **Go BACnet Workbench** from **Applications**.
 
 Both builds target macOS 14 or later and include the runtime, engine and license
-notices. The 0.2.33 builds are ad hoc signed and have not been notarized.
-macOS may block launch. See the [release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.33)
+notices. The 0.2.34 builds are ad hoc signed and have not been notarized.
+macOS may block launch. See the [release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.34)
 for the package checks and limitations.
 
 When the app is active, the menu beside the Apple logo should read

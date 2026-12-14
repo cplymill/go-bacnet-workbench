@@ -11,10 +11,48 @@ import sys
 import tempfile
 
 PRODUCT = "Go BACnet Workbench"
+ICON_NAME = "GoBACnetWorkbench.icns"
+ARTWORK = Path(__file__).resolve().parents[1] / "desktop/BACnetExplorer/app.ico"
 ARCHITECTURES = {
     "osx-arm64": ("Apple-Silicon", 0x0100000C),
     "osx-x64": ("Intel", 0x01000007),
 }
+
+
+def mac_icon():
+    """Wrap the original Workbench PNG frames in an ICNS container without resampling."""
+    data = ARTWORK.read_bytes()
+    reserved, kind, count = struct.unpack_from("<HHH", data)
+    if (reserved, kind) != (0, 1):
+        raise ValueError("Invalid Workbench icon")
+    frames = {}
+    for i in range(count):
+        width, height, length, offset = struct.unpack_from("<BB6xII", data, 6 + 16 * i)
+        png = data[offset:offset + length]
+        size = width or 256
+        if (len(png) != length or width != height or not png.startswith(b"\x89PNG\r\n\x1a\n")
+                or struct.unpack_from(">II", png, 16) != (size, size)):
+            raise ValueError("Invalid PNG frame in Workbench icon")
+        frames[size] = png
+
+    def chunk(tag, payload):
+        return struct.pack(">4sI", tag, 8 + len(payload)) + payload
+
+    sizes = {b"icp4": 16, b"icp5": 32, b"icp6": 64, b"ic07": 128, b"ic08": 256,
+             b"ic11": 32, b"ic12": 64, b"ic13": 256}
+    return chunk(b"icns", b"".join(chunk(tag, frames[size]) for tag, size in sizes.items()))
+
+
+def prepare_icon(app):
+    """Run while assembling the bundle, before sealing the resources and signing."""
+    contents = app / "Contents"
+    plist = contents / "Info.plist"
+    info = plistlib.loads(plist.read_bytes())
+    if info.get("CFBundleIdentifier") != "com.cplymill.gobacnetworkbench" or (contents / "_CodeSignature").exists():
+        raise ValueError("Prepare the icon only in an unsealed Workbench staging bundle")
+    (contents / "Resources" / ICON_NAME).write_bytes(mac_icon())
+    info["CFBundleIconFile"] = ICON_NAME
+    plist.write_bytes(plistlib.dumps(info, sort_keys=False))
 
 
 def digest(path):
@@ -35,6 +73,9 @@ def image_name(app):
             or not re.fullmatch(r"\d+\.\d+\.\d+", version)
             or version != info["CFBundleVersion"] or version != receipt["applicationVersion"]):
         raise ValueError("Unexpected Workbench bundle identity or version")
+    icon = resources / ICON_NAME
+    if info.get("CFBundleIconFile") != ICON_NAME or not icon.is_file() or icon.read_bytes() != mac_icon():
+        raise ValueError("Missing or incorrect Workbench application icon")
     label, cpu = ARCHITECTURES[receipt["runtime"]]
     engine = runtime / "bacnet-explorer-engine"
     if receipt["implementationSourceIncluded"] is not False or digest(engine) != receipt["engineSHA256"]:
@@ -89,9 +130,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path, help="Path to the verified .app bundle")
     parser.add_argument("--output", type=Path, default=Path("bin"))
-    parser.add_argument("--check-name", action="store_true", help="Check metadata and architecture only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-name", action="store_true", help="Check bundle identity, icon and architecture")
+    mode.add_argument("--prepare-icon", action="store_true", help="Set the icon in a staging bundle before signing")
     args = parser.parse_args()
-    if args.check_name:
+    if args.prepare_icon:
+        prepare_icon(args.app)
+    elif args.check_name:
         print(image_name(args.app))
     elif sys.platform != "darwin":
         parser.error("DMG creation requires macOS")

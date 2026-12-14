@@ -63,7 +63,8 @@ public partial class MainWindow
         differences = changes;
         DifferenceGrid.ItemsSource = differences;
         ExportDiffButton.IsEnabled = true;
-        SnapshotSummary.Text = $"{differences.Count:N0} differences · {source} · {SnapshotInfo(comparison)} · {baseline[0].Device}" +
+        var count = differences.Count == 1 ? "1 difference" : $"{differences.Count:N0} differences";
+        SnapshotSummary.Text = $"{count} · {source} · {SnapshotInfo(comparison)} · {baseline[0].Device}" +
             (!Snapshot.IsFull(baseline) && !Snapshot.HasPriorities(baseline) ? " · Older baseline without priorities" : "");
     }
 

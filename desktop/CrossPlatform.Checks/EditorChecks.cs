@@ -51,6 +51,13 @@ internal static class EditorChecks
         window.Content = calendar;
         var grid = calendar.FindControl<DataGrid>("RuleGrid")!;
         await Until(() => grid.ItemsSource != null && !calendar.IsBusy, "Loading calendar");
+        calendar.UpdateLayout();
+        foreach (var label in new[] { "Add selected dates", "Add selected range", "Add recurring rule" })
+        {
+            var button = calendar.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+            if (button.Bounds.Width != 290 || button.HorizontalContentAlignment != Avalonia.Layout.HorizontalAlignment.Center)
+                throw new InvalidOperationException($"Calendar button must fill its column and center its label: {label}.");
+        }
         Click(calendar, "Add recurring rule");
         if (grid.SelectedItem is not CalendarRule { Kind: "week" })
             throw new InvalidOperationException("Missing new calendar rule.");
