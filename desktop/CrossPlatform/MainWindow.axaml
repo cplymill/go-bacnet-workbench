@@ -37,7 +37,7 @@
           </StackPanel>
         </DockPanel>
         <Expander x:Name="ConnectionSettings" Header="Connection settings" Foreground="#20334D" Margin="0,8,0,0" IsExpanded="True">
-          <StackPanel x:Name="ConnectionFields" Margin="0,8,0,0">
+          <StackPanel x:Name="ConnectionFields" Margin="0,10,0,0">
             <WrapPanel>
               <StackPanel>
                 <TextBlock Text="IPv4 bind" />
@@ -368,7 +368,7 @@
             <Border Grid.Row="2" Background="White" BorderBrush="#DAE3ED" BorderThickness="1" Padding="10" Margin="0,12,0,0">
               <local:TrendChart x:Name="Chart" />
             </Border>
-            <TextBlock Grid.Row="3" Text="Watches span devices. Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" Foreground="#536B84" Margin="0,10,0,0" />
+            <TextBlock Grid.Row="3" Text="Watches span devices. Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" LineHeight="17.3" Foreground="#536B84" Margin="0,10,0,1" />
           </Grid>
         </TabItem>
         <TabItem Header="Snapshots">
