@@ -17,7 +17,7 @@ internal sealed record FileChoice(string Device, string Id, string Name)
         peer == null ? [] : objects.Where(item => item.Owner == peer && item.Object.StartsWith("10:", StringComparison.Ordinal))
             .Select(item => new FileChoice(peer.Key, item.Object, item.Name)).ToArray();
 
-    internal (string Summary, bool? Records, bool ReadOnly) Details(IEnumerable<PropertyRow> rows)
+    internal (string Summary, bool? Records, bool ReadOnly, string ReportedType) Details(IEnumerable<PropertyRow> rows)
     {
         var current = rows.Where(r => r.Device == Device && r.Object == Id && r.Index == null && r.Error.Length == 0).ToList();
         string Field(string key)
@@ -42,38 +42,89 @@ internal sealed record FileChoice(string Device, string Id, string Name)
         };
         var readOnly = Field("read-only") == "true";
         return ($"{size} · Reported type: {(string.IsNullOrWhiteSpace(type) ? "unavailable" : type)} · {access}" +
-            (readOnly ? " · Read-only" : ""), records, readOnly);
+            (readOnly ? " · Read-only" : ""), records, readOnly, type);
     }
+}
 
-    internal static string Detect(ReadOnlySpan<byte> sample, bool complete)
+internal sealed record FileDownload(string Description, string Extension)
+{
+    internal string Name => $"bacnet-file.{Extension}";
+    internal string Filter => $"{Description}|*.{Extension}|All files|*.*";
+
+    // A suffix may look like text even when the missing header identifies a binary file.
+    internal static FileDownload ForStream(ReadOnlySpan<byte> bytes, long start, string reportedType) =>
+        start == 0 ? Detect(bytes, true, reportedType) : new("Partial file", "bin");
+
+    internal static FileDownload Detect(ReadOnlySpan<byte> sample, bool complete, string reportedType = "")
     {
         if (sample.IsEmpty)
-            return complete ? "Empty file" : "No sample available";
+            return new(complete ? "Empty file" : "No sample available", "bin");
         if (sample.StartsWith("%PDF-"u8))
-            return "PDF";
+            return new("PDF", "pdf");
         if (sample.StartsWith("PK\x03\x04"u8) || sample.StartsWith("PK\x05\x06"u8))
-            return "ZIP container";
+            return new("ZIP container", "zip");
         if (sample.StartsWith(new byte[] { 0x1f, 0x8b, 0x08 }))
-            return "Gzip";
+            return new("Gzip", "gz");
         if (sample.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10 }))
-            return "PNG image";
+            return new("PNG image", "png");
         if (sample.StartsWith(new byte[] { 0xff, 0xd8, 0xff }))
-            return "JPEG image";
+            return new("JPEG image", "jpg");
         if (sample.StartsWith("GIF87a"u8) || sample.StartsWith("GIF89a"u8))
-            return "GIF image";
-        if (sample.StartsWith(Encoding.Unicode.Preamble) || sample.StartsWith(Encoding.BigEndianUnicode.Preamble))
-            return "Likely UTF-16 text (byte order mark)";
+            return new("GIF image", "gif");
+
+        // Validate all downloaded text, even if Check contents saw only a printable prefix.
+        // A preview can end in the middle of a character.
+        var little = sample.StartsWith(Encoding.Unicode.Preamble);
+        var big = sample.StartsWith(Encoding.BigEndianUnicode.Preamble);
+        Encoding encoding = little || big ? new UnicodeEncoding(big, true, true) : new UTF8Encoding(true, true);
+        if (sample.StartsWith(encoding.Preamble))
+            sample = sample[encoding.Preamble.Length..];
         try
         {
-            // A bounded prefix can end inside a UTF-8 character.
-            var decoder = new UTF8Encoding(false, true).GetDecoder();
-            var chars = new char[sample.Length];
-            var count = decoder.GetChars(sample, chars, complete);
-            if (count > 0 && !chars.Take(count).Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))
-                return "Likely UTF-8 or ASCII text";
+            var chars = new char[encoding.GetMaxCharCount(sample.Length)];
+            var count = encoding.GetDecoder().GetChars(sample, chars, complete);
+            var text = chars.AsSpan(0, count);
+            foreach (var ch in text)
+                if (char.IsControl(ch) && ch is not ('\r' or '\n' or '\t'))
+                    return new("Unknown or binary data", "bin");
+            if (!text.IsEmpty)
+            {
+                var type = reportedType.Split(';', 2)[0].Trim().ToLowerInvariant();
+                if (type is "csv" or ".csv" or "text/csv" or "application/csv" || LooksLikeCsv(text))
+                    return new("Likely CSV text", "csv");
+                return new(little || big ? "Likely UTF-16 text" : "Likely UTF-8 or ASCII text", "txt");
+            }
         }
         catch (DecoderFallbackException) { }
-        return "Unknown or binary data";
+        return new("Unknown or binary data", "bin");
+    }
+
+    // Require consistent multi-column rows. Ignore commas and newlines in quoted fields.
+    private static bool LooksLikeCsv(ReadOnlySpan<char> text)
+    {
+        int rows = 0, expected = 0, commas = 0;
+        bool quoted = false, hasData = false;
+        foreach (var ch in text)
+        {
+            if (ch == '"')
+                quoted = !quoted;
+            if (!quoted && ch is '\r' or '\n')
+            {
+                if (!hasData)
+                    continue;
+                if (commas == 0 || (rows > 0 && commas != expected))
+                    return false;
+                expected = commas;
+                rows++;
+                commas = 0;
+                hasData = false;
+                continue;
+            }
+            hasData = true;
+            if (!quoted && ch == ',')
+                commas++;
+        }
+        return !quoted && rows >= 1 && (hasData ? commas == expected : rows >= 2);
     }
 }
 
@@ -81,6 +132,7 @@ public partial class MainWindow
 {
     private bool updatingFiles;
     private FileChoice? selectedFile;
+    private string reportedFileType = "";
 
     private void InitializeFiles()
     {
@@ -93,7 +145,6 @@ public partial class MainWindow
             if (selectedFile != null && !busy)
                 await ReadFileDetails();
         };
-        RecordMode.Click += (_, _) => StreamFormat.IsEnabled = RecordMode.IsChecked != true;
     }
 
     private void RefreshFiles(string? preferred = null)
@@ -117,12 +168,11 @@ public partial class MainWindow
     private void SetFile(FileChoice? choice)
     {
         selectedFile = choice;
+        reportedFileType = "";
         FileOffset.Text = "0";
         FileProgress.Text = "";
         RecordMode.IsChecked = false;
         RecordMode.IsEnabled = true;
-        StreamFormat.SelectedIndex = 0;
-        StreamFormat.IsEnabled = true;
         FileSample.Text = "";
         FileDetails.Text = choice != null ? "Size unavailable · Refresh details to read file information." :
             !connected || selectedPeer == null ? "Select a device in Explorer." :
@@ -143,12 +193,12 @@ public partial class MainWindow
         if (selectedFile != choice)
             return;
         var info = choice.Details(rows);
+        reportedFileType = info.ReportedType;
         FileDetails.Text = info.Summary;
         FileUploadButton.IsEnabled = !info.ReadOnly;
         if (info.Records.HasValue)
             RecordMode.IsChecked = info.Records.Value;
         RecordMode.IsEnabled = !info.Records.HasValue;
-        StreamFormat.IsEnabled = RecordMode.IsChecked != true;
     }
 
     private async void RefreshFileDetails(object? sender, RoutedEventArgs e) => await ReadFileDetails();
@@ -157,6 +207,7 @@ public partial class MainWindow
     {
         var file = CurrentFile(CurrentPeer);
         FileSample.Text = "";
+        reportedFileType = "";
         FileDetails.Text = "Size unavailable · Reading file details…";
         try
         {
@@ -200,7 +251,92 @@ public partial class MainWindow
             return;
         var length = Math.Min(bytes.Length, 1024);
         var complete = length == bytes.Length && result.GetProperty("eof").GetBoolean() && !recordMode;
-        var kind = FileChoice.Detect(bytes.AsSpan(0, length), complete);
-        FileSample.Text = $"Sample · {kind} · {length:N0} bytes checked. A sample cannot verify the entire file.";
+        var kind = FileDownload.Detect(bytes.AsSpan(0, length), complete, reportedFileType);
+        FileSample.Text = $"Sample · {kind.Description} · {length:N0} bytes checked. A sample cannot verify the entire file.";
     });
+
+    private async Task DownloadTo(Func<string, string, Task<string>> choosePath)
+    {
+        var peer = CurrentPeer;
+        var file = CurrentFile(peer);
+        var id = file.Id;
+        var start = Integer(FileOffset, 0, int.MaxValue);
+        long offset = start;
+        var recordMode = RecordMode.IsChecked == true;
+        var reportedType = reportedFileType;
+        var recordPath = recordMode ? await choosePath("bacnet-records.json", "Base64 records JSON|*.json") : null;
+        using var stream = new MemoryStream();
+        var records = new List<string>();
+        long total = 0;
+        for (var blocks = 0; blocks < 65536; blocks++)
+        {
+            if (cancelRequested)
+                throw new OperationCanceledException("File download canceled. No output file was committed.");
+            var result = await Engine.Call("file-read", new
+            {
+                device = peer.Key,
+                @object = id,
+                offset,
+                recordMode,
+                fileCount = recordMode ? 1 : Math.Clamp(peer.MaxApdu - 80, 32, 1024)
+            });
+            if (result.GetProperty("offset").GetInt64() != offset)
+                throw new IOException("File response offset did not match the request.");
+            long progress;
+            if (recordMode)
+            {
+                var data = result.GetProperty("records");
+                progress = data.ValueKind == JsonValueKind.Array ? data.GetArrayLength() : 0;
+                if (progress > 0)
+                    foreach (var record in data.EnumerateArray())
+                    {
+                        var text = record.GetString() ?? "";
+                        total += Convert.FromBase64String(text).Length;
+                        records.Add(text);
+                    }
+            }
+            else
+            {
+                var data = Convert.FromBase64String(result.GetProperty("data").GetString() ?? "");
+                progress = data.Length;
+                total += data.Length;
+                stream.Write(data);
+            }
+            if (total > 16 * 1024 * 1024)
+                throw new IOException("Download exceeds the 16 MiB transfer limit.");
+            FileProgress.Text = $"Received {total:N0} bytes · offset {offset} · block {blocks + 1}";
+            if (result.GetProperty("eof").GetBoolean())
+            {
+                if (cancelRequested || closing)
+                    throw new OperationDeclinedException();
+                var path = recordPath;
+                if (path != null)
+                    SaveAtomic(path, JsonSerializer.Serialize(records));
+                else
+                {
+                    var bytes = stream.ToArray();
+                    var format = FileDownload.ForStream(bytes, start, reportedType);
+                    FileProgress.Text = $"Received {total:N0} bytes · {format.Description}. Choose where to save.";
+                    try
+                    {
+                        path = await choosePath(format.Name, format.Filter);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        FileProgress.Text = "Download canceled. No file was saved.";
+                        throw;
+                    }
+                    if (cancelRequested || closing)
+                        throw new OperationDeclinedException();
+                    SaveBytesAtomic(path, bytes);
+                }
+                FileProgress.Text = $"Saved {total:N0} bytes to {path}. Download is a sequence of reads; a changing peer file is not an atomic snapshot.";
+                return;
+            }
+            if (progress == 0)
+                throw new IOException("File read made no progress before EOF.");
+            offset += progress;
+        }
+        throw new IOException("Download exceeds 65,536 blocks.");
+    }
 }

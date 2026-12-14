@@ -5,6 +5,16 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-14
+
+- Show “1 difference” for a single snapshot change. Saved snapshots and
+  difference exports keep their existing formats.
+- Align forms and toolbars across the desktop apps and label device passwords,
+  restart options and event acknowledgment fields.
+- Windows and Mac suggest a file extension automatically on download. Stream
+  bytes and the Base64 JSON record format are preserved.
+- Package the Workbench application icon for the Mac Dock and Finder on both architectures.
+
 ## [0.2.33] - 2026-12-14
 
 - Choose Quick or Full device snapshots on Windows and Mac. Compare live or

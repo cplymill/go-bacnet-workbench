@@ -6,18 +6,18 @@
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,12">
+    <DockPanel Margin="0,0,0,8">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="AboutButton" Content="About" Click="ShowAbout" />
         <Button Content="Open workspace" Click="OpenWorkspace" />
         <Button Content="Save workspace" Click="SaveWorkspace" />
-        <Border Background="#20354B" CornerRadius="12" Padding="13,6">
+        <Border Background="#20354B" CornerRadius="12" Padding="13,6" VerticalAlignment="Center">
           <TextBlock x:Name="ConnectionBadge" Text="●  OFFLINE" Foreground="#A8BBD2" />
         </Border>
       </StackPanel>
-      <Image Source="/Assets/Logo.png" MaxWidth="220" Height="92" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Go BACnet Workbench" />
+      <Image Source="/Assets/Logo.png" MaxWidth="220" Height="64" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Go BACnet Workbench" />
     </DockPanel>
-    <Border Grid.Row="1" Background="White" CornerRadius="7" Padding="13" Margin="0,0,0,20">
+    <Border Grid.Row="1" Background="White" CornerRadius="7" Padding="13,9" Margin="0,0,0,17">
       <StackPanel>
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -27,13 +27,13 @@
           </StackPanel>
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="CONNECTION" FontWeight="SemiBold" Margin="0,0,17,0" />
-            <ComboBox x:Name="Transport" Width="135" SelectedIndex="0">
+            <ComboBox x:Name="Transport" Width="156" SelectedIndex="0">
               <ComboBoxItem Content="BACnet / IPv4" />
               <ComboBoxItem Content="BACnet / MS/TP" />
               <ComboBoxItem Content="BACnet / IPv6" />
               <ComboBoxItem Content="BACnet / SC" />
             </ComboBox>
-            <TextBlock Text="Choose an interface, then connect. No automatic network join." Foreground="#65788F" />
+            <TextBlock Text="Choose an interface, then connect. No automatic network join." TextTrimming="CharacterEllipsis" Foreground="#536B84" />
           </StackPanel>
         </DockPanel>
         <Expander x:Name="ConnectionSettings" Header="Connection settings" Foreground="#20334D" Margin="0,8,0,0" IsExpanded="True">
@@ -136,7 +136,7 @@
                   </StackPanel>
                   <CheckBox x:Name="VerifyServerName" Content="Also verify hub hostname" />
                 </WrapPanel>
-                <TextBlock x:Name="TransportHelp" TextWrapping="Wrap" Foreground="#65788F" />
+                <TextBlock x:Name="TransportHelp" TextWrapping="Wrap" Foreground="#536B84" />
               </StackPanel>
             </Expander>
           </StackPanel>
@@ -157,9 +157,9 @@
               <TextBlock x:Name="DeviceCount" Text="0" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#087F82" />
               <TextBlock x:Name="NavigationTitle" Foreground="#20334D" Text="Devices" FontWeight="SemiBold" TextWrapping="Wrap" />
             </DockPanel>
-            <Button x:Name="BackButton" Content="← All devices" Click="BackToDevices" IsVisible="False" Margin="0,0,0,6" />
-            <TextBlock x:Name="NavigationSummary" Text="Offline" TextWrapping="Wrap" Foreground="#65788F" Margin="0,0,0,6" />
-            <TextBlock x:Name="NavigationSearchLabel" Text="Search devices" Foreground="#65788F" FontSize="12" />
+            <Button x:Name="BackButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="← All devices" Click="BackToDevices" IsVisible="False" Margin="0,0,0,6" />
+            <TextBlock x:Name="NavigationSummary" Text="Offline" TextWrapping="Wrap" Foreground="#536B84" Margin="0,0,0,6" />
+            <TextBlock x:Name="NavigationSearchLabel" Text="Search devices" Foreground="#536B84" FontSize="12" />
             <TextBox x:Name="DeviceFilter" TextChanged="FilterDevices" ToolTip.Tip="Filter by device, address, route or vendor" AutomationProperties.Name="Filter devices" />
             <TextBox x:Name="ObjectFilter" TextChanged="FilterObjects" ToolTip.Tip="Search points by name, type, identifier or present value" AutomationProperties.Name="Search device objects" IsVisible="False" />
             <WrapPanel x:Name="FocusedActions" IsVisible="False" Margin="0,4,0,7">
@@ -167,26 +167,26 @@
               <Button Content="Refresh" Click="RefreshInventory" Padding="8,5" /><Button Content="All properties" Click="ViewObjectProperties" Padding="8,5" /><Button x:Name="VisualEditorButton" Content="Schedule view" Click="ViewObjectEditor" Padding="8,5" IsVisible="False" />
             </WrapPanel>
             <StackPanel x:Name="DiscoveryControls">
-            <Button x:Name="DiscoverButton" Content="Connect and discover" Click="Discover" Margin="0,5,0,8" />
+            <Button x:Name="DiscoverButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Connect and discover" Click="Discover" Margin="0,5,0,8" />
             <TextBlock Text="Discovery duration (seconds)" />
             <TextBox x:Name="DiscoverySeconds" Text="30" />
             <Expander Header="Discovery options" Margin="0,5,0,8">
               <StackPanel>
-                <TextBlock Text="Optional directed target" Foreground="#65788F" />
+                <TextBlock Text="Optional directed target" Foreground="#536B84" />
                 <TextBox x:Name="DiscoveryTarget" ToolTip.Tip="IPv4 address (default port 47808) or address:port; MS/TP MAC as hex (e.g. 12). Empty broadcasts locally." AutomationProperties.Name="Directed discovery target" />
                 <StackPanel Orientation="Horizontal">
                   <TextBox x:Name="LowLimit" Width="108" ToolTip.Tip="Optional low device instance" AutomationProperties.Name="Low device limit" />
                   <TextBox x:Name="HighLimit" Width="108" ToolTip.Tip="Optional high device instance" AutomationProperties.Name="High device limit" />
                 </StackPanel>
-                <TextBlock Text="Blank target broadcasts on the selected link. Optional instance limits above." TextWrapping="Wrap" Foreground="#65788F" Margin="0,4,0,12" />
-                <TextBlock Text="Remote network (0 = local / 65535 = global)" TextWrapping="Wrap" Foreground="#65788F" />
+                <TextBlock Text="Blank target broadcasts on the selected link. Optional instance limits above." TextWrapping="Wrap" Foreground="#536B84" Margin="0,4,0,12" />
+                <TextBlock Text="Remote network (0 = local / 65535 = global)" TextWrapping="Wrap" Foreground="#536B84" />
                 <TextBox x:Name="RemoteNetwork" Text="65535" AutomationProperties.Name="Discovery remote network" />
               </StackPanel>
             </Expander>
             </StackPanel>
           </StackPanel>
           <Grid>
-            <TreeView MinHeight="180" x:Name="DeviceList" SelectionChanged="DeviceTreeSelected">
+            <TreeView MinHeight="180" x:Name="DeviceList" BorderBrush="#DBE4EE" BorderThickness="1" SelectionChanged="DeviceTreeSelected">
               <TreeView.ItemTemplate><TreeDataTemplate ItemsSource="{Binding DeviceChildren}"><StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding Warning}"><TextBlock Text="▣ " Foreground="#117D85" /><TextBlock Text="{Binding Caption}" /><TextBlock Text=" — " /><TextBlock Text="{Binding Address}" /></StackPanel></TreeDataTemplate></TreeView.ItemTemplate>
               <TreeView.Styles><Style Selector="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /></Style></TreeView.Styles>
             </TreeView>
@@ -195,7 +195,7 @@
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="Object" Binding="{Binding ObjectLabel}" Width="85" />
                   <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="120" />
-                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="104" />
                   <DataGridTextColumn Header="PV" Binding="{Binding DisplayValue}" Width="75" />
                 </DataGrid.Columns>
               </DataGrid>
@@ -217,8 +217,8 @@
                 <Button Content="Watch selected" Click="WatchObjects" />
               </StackPanel>
               <StackPanel>
-                <TextBlock x:Name="SelectedDeviceTitle" Text="Select a device" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock x:Name="InventorySummary" Text="Connect and discover to begin." Foreground="#65788F" Margin="0,3,0,0" />
+                <TextBlock x:Name="SelectedDeviceTitle" TextTrimming="CharacterEllipsis" Text="Select a device" Foreground="#20334D" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock x:Name="InventorySummary" TextTrimming="CharacterEllipsis" Text="Connect and discover to begin." Foreground="#536B84" Margin="0,3,0,0" />
               </StackPanel>
             </DockPanel>
             <Grid Grid.Row="1">
@@ -231,7 +231,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
                   <Button DockPanel.Dock="Right" Content="Refresh properties" Click="RefreshProperties" />
-                  <StackPanel><TextBlock Text="PROPERTIES" FontWeight="SemiBold" /><TextBlock Text="Select a property to inspect or edit." TextWrapping="Wrap" Foreground="#65788F" /></StackPanel>
+                  <StackPanel><TextBlock Text="PROPERTIES" FontWeight="SemiBold" /><TextBlock Text="Select a property to inspect or edit." TextWrapping="Wrap" Foreground="#536B84" /></StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="PriorityPanel" Grid.Row="1" IsVisible="False" Margin="0,0,0,6">
                   <TextBlock x:Name="PresentValueSummary" FontWeight="SemiBold" Margin="0,0,0,6" />
@@ -242,7 +242,7 @@
                     <Button Content="Relinquish selected" Click="RelinquishPriority" />
                     <Button Content="Relinquish operator priorities…" Click="RelinquishAllPriorities" />
                   </WrapPanel>
-                  <TextBlock x:Name="PriorityPendingSummary" Text="No pending writes." TextWrapping="Wrap" Foreground="#65788F" Margin="0,4,0,0" />
+                  <TextBlock x:Name="PriorityPendingSummary" Text="No pending writes." TextWrapping="Wrap" Foreground="#536B84" Margin="0,4,0,0" />
                 </StackPanel>
                 <DataGrid x:Name="PropertyGrid" Grid.Row="2" Grid.Column="0" RowHeight="34" SelectionChanged="PropertySelected" SelectionMode="Extended" DoubleTapped="EditSelectedProperty">
                   <DataGrid.Columns>
@@ -275,7 +275,7 @@
                     <TextBlock x:Name="PropertyEditTitle" TextWrapping="Wrap" Text="Select a property to edit its value" FontSize="15" FontWeight="SemiBold" />
                     <TextBlock x:Name="PropertyCurrentValue" TextWrapping="Wrap" MaxHeight="55" Margin="0,4,0,5" />
                     <TextBlock x:Name="PropertyAccessSummary" TextWrapping="Wrap" Foreground="#536B86" Margin="0,3,0,4" />
-                    <TextBlock x:Name="PropertyEditHint" Foreground="#65788F" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PropertyEditHint" Foreground="#536B84" TextWrapping="Wrap" />
                     <Button x:Name="ReadPresentValueButton" Content="Read present value" Click="ReadPresentValue" HorizontalAlignment="Left" Margin="0,6,0,0" ToolTip.Tip="Read the present value of the selected object" />
                     <Button x:Name="UsePropertyEditorButton" Content="Open visual editor" Click="OpenVisualPropertyEditor" HorizontalAlignment="Left" IsVisible="False" />
                     <Expander Header="Advanced tools" Margin="0,6,0,0">
@@ -294,10 +294,10 @@
                         <TextBlock Text="Array item (blank = all items)" />
                         <TextBox x:Name="ArrayIndex" Width="150" />
                       </StackPanel>
-                      <Button x:Name="AdvancedReadPresentValueButton" Content="Read present value" Click="ReadPresentValue" VerticalAlignment="Bottom" Margin="0,0,7,3" />
-                      <Button Content="Read this property" Click="ReadCustom" VerticalAlignment="Bottom" Margin="0,0,7,3" />
-                      <Button Content="Add watch" Click="WatchProperty" VerticalAlignment="Bottom" Margin="0,0,7,3" />
-                      <Button Content="Request selected writes…" Click="BulkWrite" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                      <Button x:Name="AdvancedReadPresentValueButton" Content="Read present value" Click="ReadPresentValue" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                      <Button Content="Read this property" Click="ReadCustom" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                      <Button Content="Add watch" Click="WatchProperty" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                      <Button Content="Request selected writes…" Click="BulkWrite" VerticalAlignment="Bottom" Margin="0,4,8,4" />
                     </WrapPanel>
                     </StackPanel>
                     </Expander>
@@ -308,21 +308,21 @@
                         <ComboBox x:Name="BooleanWriteValue" HorizontalAlignment="Stretch" IsVisible="False" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Text, ElementName=WriteValue, Mode=TwoWay}" />
                         <WrapPanel><CalendarDatePicker x:Name="PropertyDatePicker" Width="170" IsVisible="False" SelectedDateChanged="PropertyDateChanged" /><ComboBox x:Name="PropertyWeekday" Width="170" IsVisible="False" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" /></WrapPanel>
                         <ItemsControl x:Name="PropertyFlags" IsVisible="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel MaxWidth="650" /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Click="PropertyFlagChanged" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-                        <DataGrid x:Name="PropertyArrayGrid" HorizontalAlignment="Stretch" MinWidth="0" MaxHeight="200" RowHeight="38" IsVisible="False" IsReadOnly="False"><DataGrid.Columns><DataGridTextColumn Header="Item" Binding="{Binding Index}" IsReadOnly="True" Width="70" /><DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*" /></DataGrid.Columns></DataGrid>
+                        <DataGrid x:Name="PropertyArrayGrid" HorizontalAlignment="Stretch" MinWidth="0" MaxHeight="200" RowHeight="38" IsVisible="False" IsReadOnly="False"><DataGrid.Columns><DataGridTextColumn Header="Item" Binding="{Binding Index}" IsReadOnly="True" Width="70" /><DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="108" /></DataGrid.Columns></DataGrid>
                       </StackPanel>
                       <StackPanel x:Name="PropertyPriorityOptions" Margin="0,8,0,0">
                         <TextBlock Text="Command priority (1–16)" />
                         <TextBox x:Name="Priority" Text="8" Width="130" />
                       </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="Save sends this change to the selected device." Foreground="#65788F" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="Save sends this change to the selected device." Foreground="#536B84" TextWrapping="Wrap" Margin="0,8,0,0" />
                   </StackPanel>
                 </Border>
                   </ScrollViewer>
                   <Border Grid.Row="1" Background="#EDF4FA" Padding="12,8" IsVisible="{Binding IsVisible, ElementName=PropertyWriteInputs}">
                     <WrapPanel>
-                      <Button Content="Save change" Click="WriteProperty" VerticalAlignment="Bottom" Margin="0,0,7,3" />
-                      <Button x:Name="PropertyRelinquishButton" Content="Relinquish" Click="Relinquish" VerticalAlignment="Bottom" Margin="0,0,7,3" />
+                      <Button Content="Save change" Click="WriteProperty" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                      <Button x:Name="PropertyRelinquishButton" Content="Relinquish" Click="Relinquish" VerticalAlignment="Bottom" Margin="0,4,8,4" />
                     </WrapPanel>
                   </Border>
                 </Grid>
@@ -337,14 +337,16 @@
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
-              <RowDefinition Height="240" />
+              <RowDefinition Height="*" MaxHeight="240" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <WrapPanel Margin="0,0,0,12">
               <Button x:Name="MonitorButton" Content="Start polling" Click="ToggleMonitor" />
               <Button x:Name="PollNowButton" Content="Read now" Click="PollNow" />
-              <TextBlock Text="Interval (s)" />
-              <TextBox x:Name="PollInterval" Text="3" Width="60" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Interval (s)" Margin="0,0,8,0" />
+                <TextBox x:Name="PollInterval" Text="3" Width="60" />
+              </StackPanel>
               <Button Content="Subscribe COV" Click="SubscribeCov" />
               <Button Content="Cancel COV" Click="CancelCov" />
               <Button Content="Remove" Click="RemoveWatch" />
@@ -355,27 +357,27 @@
                 <DataGridTextColumn Header="Device" Binding="{Binding Caption}" Width="140" />
                 <DataGridTextColumn Header="Object" Binding="{Binding ObjectLabel}" Width="90" />
                 <DataGridTextColumn Header="Property" Binding="{Binding Property}" Width="150" />
-                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" />
+                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" MinWidth="108" />
                 <DataGridTextColumn Header="Quality" Binding="{Binding Quality}" Width="110" />
                 <DataGridTextColumn Header="Updated" Binding="{Binding Updated}" Width="100" />
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="WatchEmptyHint" Grid.Row="1" Margin="16,42,16,12" VerticalAlignment="Top"
-                       Foreground="#65788F" TextWrapping="Wrap" IsHitTestVisible="False"
+                       Foreground="#536B84" TextWrapping="Wrap" IsHitTestVisible="False"
                        Text="No watches yet. In Explorer, select one or more points and click Watch selected." />
             <Border Grid.Row="2" Background="White" BorderBrush="#DAE3ED" BorderThickness="1" Padding="10" Margin="0,12,0,0">
               <local:TrendChart x:Name="Chart" />
             </Border>
-            <TextBlock Grid.Row="3" Text="Watches span devices. Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" Foreground="#65788F" Margin="0,10,0,0" />
+            <TextBlock Grid.Row="3" Text="Watches span devices. Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" Foreground="#536B84" Margin="0,10,0,0" />
           </Grid>
         </TabItem>
         <TabItem Header="Snapshots">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-              <TextBlock x:Name="SnapshotTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
-              <TextBlock Text="Quick reads names, values, units, priority slots and defaults. Full device reads every discoverable property on every object and may take longer. Compare uses the saved mode." TextWrapping="Wrap" Foreground="#65788F" Margin="0,6,0,12" />
+              <TextBlock x:Name="SnapshotTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="20" Foreground="#20334D" FontWeight="SemiBold" />
+              <TextBlock Text="Quick reads names, values, units, priority slots and defaults. Full device reads every discoverable property on every object and may take longer. Compare uses the saved mode." TextWrapping="Wrap" Foreground="#536B84" Margin="0,6,0,12" />
               <WrapPanel>
-                <ComboBox x:Name="CaptureMode" SelectedIndex="0" Width="132">
+                <ComboBox x:Name="CaptureMode" SelectedIndex="0" Width="132" AutomationProperties.Name="Snapshot scope">
                   <ComboBoxItem Content="Quick" />
                   <ComboBoxItem Content="Full device" />
                 </ComboBox>
@@ -392,8 +394,8 @@
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Object" Binding="{Binding ObjectLabel}" Width="100" />
                 <DataGridTextColumn Header="Property" Binding="{Binding PropertyLabel}" Width="195" />
-                <DataGridTextColumn Header="Baseline" Binding="{Binding Before}" Width="*" />
-                <DataGridTextColumn Header="Comparison" Binding="{Binding After}" Width="*" />
+                <DataGridTextColumn Header="Baseline" Binding="{Binding Before}" Width="*" MinWidth="128" />
+                <DataGridTextColumn Header="Comparison" Binding="{Binding After}" Width="*" MinWidth="128" />
                 <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="145" />
               </DataGrid.Columns>
             </DataGrid>
@@ -402,25 +404,31 @@
         <TabItem Header="Events">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-              <TextBlock x:Name="EventTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
-              <TextBlock Text="Read the selected device's active events through GetEventInformation. Select an event and a transition to acknowledge its exact returned timestamp." Foreground="#65788F" Margin="0,7,0,12" TextWrapping="Wrap" />
+              <TextBlock x:Name="EventTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="20" Foreground="#20334D" FontWeight="SemiBold" />
+              <TextBlock Text="Read the selected device's active events through GetEventInformation. Select an event and a transition to acknowledge its exact returned timestamp." Foreground="#536B84" Margin="0,7,0,12" TextWrapping="Wrap" />
               <WrapPanel Margin="0,0,0,12">
-                <Button Content="Read active events" Click="ReadEvents" />
-                <ComboBox x:Name="AckTransition" SelectedIndex="0" Width="150">
-                  <ComboBoxItem Content="TO_OFFNORMAL" />
-                  <ComboBoxItem Content="TO_FAULT" />
-                  <ComboBoxItem Content="TO_NORMAL" />
-                </ComboBox>
-                <TextBox x:Name="AckSource" Text="Operator" Width="150" ToolTip.Tip="Acknowledgment source" />
-                <Button Content="Acknowledge selected…" Click="AcknowledgeEvent" />
-              </WrapPanel>
+                <Button Content="Read active events" Click="ReadEvents" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                <StackPanel>
+                  <TextBlock Text="Transition" Foreground="#425D77" FontWeight="SemiBold" />
+                  <ComboBox x:Name="AckTransition" SelectedIndex="0" Width="176">
+                    <ComboBoxItem Content="TO_OFFNORMAL" />
+                    <ComboBoxItem Content="TO_FAULT" />
+                    <ComboBoxItem Content="TO_NORMAL" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Acknowledgment source" Foreground="#425D77" FontWeight="SemiBold" />
+                  <TextBox x:Name="AckSource" Text="Operator" Width="176" ToolTip.Tip="Acknowledgment source" />
+                </StackPanel>
+                <Button Content="Acknowledge selected…" Click="AcknowledgeEvent" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                </WrapPanel>
             </StackPanel>
             <DataGrid x:Name="EventGrid">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Object" Binding="{Binding ObjectLabel}" Width="110" />
                 <DataGridTextColumn Header="State" Binding="{Binding DisplayState}" Width="130" />
                 <DataGridTextColumn Header="Notify type" Binding="{Binding DisplayNotifyType}" Width="130" />
-                <DataGridTextColumn Header="Acknowledged" Binding="{Binding DisplayAcknowledged}" Width="*" />
+                <DataGridTextColumn Header="Acknowledged" Binding="{Binding DisplayAcknowledged}" Width="*" MinWidth="140" />
                 <DataGridTextColumn Header="Priorities" Binding="{Binding PriorityDisplay}" Width="180" />
               </DataGrid.Columns>
             </DataGrid>
@@ -429,82 +437,96 @@
         <TabItem Header="Object management">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock x:Name="ObjectTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock x:Name="ObjectTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="20" Foreground="#20334D" FontWeight="SemiBold" />
               <TextBlock Text="Create uses the ID below or a device-allocated instance. Delete uses the exact ID below, independently of the selected Explorer object. Check dependencies first." TextWrapping="Wrap" Margin="0,8,0,12" />
               <WrapPanel>
                 <StackPanel><TextBlock Text="Object identifier (type:instance)" /><TextBox x:Name="ManagementObject" Text="2:1" Width="200" /></StackPanel>
-                <CheckBox x:Name="AllocateInstance" Content="Device allocates instance" />
+                <CheckBox x:Name="AllocateInstance" VerticalAlignment="Bottom" VerticalContentAlignment="Center" Height="32" Margin="4,4,12,4" Content="Device allocates instance" />
                 <StackPanel><TextBlock Text="Object type for allocation" /><TextBox x:Name="CreationType" Text="2" Width="170" /></StackPanel>
               </WrapPanel>
               <TextBlock Text="Initial properties · JSON array of property, valueType, value and optional index" Margin="0,12,0,0" />
-              <TextBox x:Name="InitialProperties" Text="[]" AcceptsReturn="True" TextWrapping="Wrap" Height="130" ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="monospace" />
+              <TextBox x:Name="InitialProperties" VerticalContentAlignment="Top" Text="[]" AcceptsReturn="True" TextWrapping="Wrap" Height="130" ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="monospace" />
               <WrapPanel Margin="0,8,0,20">
                 <Button Content="Create object…" Click="CreateDeviceObject" />
                 <Button Content="Delete object…" Click="DeleteDeviceObject" />
               </WrapPanel>
-              <TextBlock Text="Entire device · Object database" FontSize="18" FontWeight="SemiBold" />
+              <Border BorderBrush="#DBE4EE" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,8">
+                <TextBlock Foreground="#20334D" Text="Entire device · Object database" FontSize="17" FontWeight="SemiBold" />
+              </Border>
               <WrapPanel>
                 <Button Content="Export device database…" Click="ExportDeviceDatabase" />
               </WrapPanel>
-              <TextBlock x:Name="ManagementResult" Text="Select a device in the explorer." TextWrapping="Wrap" Margin="0,16,0,0" />
+              <TextBlock x:Name="ManagementResult" Text="Select a device in Explorer." TextWrapping="Wrap" Margin="0,16,0,0" />
             </StackPanel>
           </ScrollViewer>
         </TabItem>
         <TabItem Header="Files &amp; device">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock x:Name="FileTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
-              <TextBlock Text="Choose a file from this device or select it in Explorer. Uploads overwrite from the selected offset and keep any trailing data." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,14" />
+              <TextBlock x:Name="FileTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="20" Foreground="#20334D" FontWeight="SemiBold" />
+              <TextBlock Text="Choose a file here or in Explorer. Uploads overwrite from the selected offset and keep any trailing data." TextWrapping="Wrap" Foreground="#536B84" Margin="0,8,0,14" />
               <WrapPanel>
                 <StackPanel>
-                  <TextBlock Text="File object" />
+                  <TextBlock Text="File object" Foreground="#425D77" FontWeight="SemiBold" />
                   <ComboBox x:Name="FileObject" Width="340" IsEnabled="False" />
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="Start byte / record" />
+                  <TextBlock Text="Start byte / record" Foreground="#425D77" FontWeight="SemiBold" />
                   <TextBox x:Name="FileOffset" Text="0" Width="150" />
                 </StackPanel>
-                <StackPanel>
-                  <TextBlock Text="Save stream as" />
-                  <ComboBox x:Name="StreamFormat" SelectedIndex="0" Width="145">
-                    <ComboBoxItem Content="Binary (.bin)" />
-                    <ComboBoxItem Content="Text (.txt)" />
-                    <ComboBoxItem Content="CSV (.csv)" />
-                  </ComboBox>
-                </StackPanel>
-                <CheckBox x:Name="RecordMode" Content="Record mode (base64 JSON records)" />
+                <CheckBox x:Name="RecordMode" VerticalAlignment="Bottom" VerticalContentAlignment="Center" Height="32" Margin="4,4,12,4" Content="Record mode (base64 JSON records)" />
               </WrapPanel>
-              <WrapPanel Margin="0,8,0,4">
+              <WrapPanel Margin="0,4,0,6">
                 <Button x:Name="FileRefresh" Content="Refresh details" Click="RefreshFileDetails" />
                 <Button x:Name="FileCheck" Content="Check contents" Click="CheckContents" />
-              </WrapPanel>
-              <TextBlock x:Name="FileDetails" TextWrapping="Wrap" FontWeight="SemiBold" />
-              <TextBlock x:Name="FileSample" TextWrapping="Wrap" />
-              <TextBlock Text="Text and CSV keep the original bytes. Choose these only for known text files. Record mode saves Base64 records in JSON." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,0" />
-              <WrapPanel Margin="0,10,0,20">
                 <Button x:Name="FileDownloadButton" Content="Download file…" Click="DownloadFile" />
                 <Button x:Name="FileUploadButton" Content="Request file upload…" Click="UploadFile" />
               </WrapPanel>
-              <TextBlock x:Name="FileProgress" TextWrapping="Wrap" Foreground="#087F82" Margin="0,0,0,12" />
-              <TextBlock Text="Entire device · Clock and restart" FontSize="18" FontWeight="SemiBold" />
-              <TextBlock Text="These operations change the device. A UTC time synchronization is unconfirmed; verify the device clock afterwards. Restart may interrupt controls and communication." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,12" />
+              <TextBlock x:Name="FileDetails" TextWrapping="Wrap" FontWeight="SemiBold" />
+              <TextBlock x:Name="FileSample" TextWrapping="Wrap" IsVisible="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="Downloads suggest an extension and preserve the original bytes. Record mode saves Base64 records in JSON." TextWrapping="Wrap" Foreground="#536B84" Margin="0,4,0,4" />
+              <TextBlock x:Name="FileProgress" TextWrapping="Wrap" IsVisible="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="#087F82" />
+              <Border BorderBrush="#DBE4EE" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,8">
+                <TextBlock Foreground="#20334D" Text="Entire device · Clock and restart" FontSize="17" FontWeight="SemiBold" />
+              </Border>
+              <TextBlock Text="UTC synchronization is unconfirmed. Verify the clock afterward. Restarting may interrupt control and communication." TextWrapping="Wrap" Foreground="#536B84" Margin="0,0,0,8" />
               <WrapPanel>
-                <Button Content="Synchronize UTC time…" Click="SynchronizeTime" />
-                <ComboBox x:Name="RestartKind" SelectedIndex="0" Width="150">
-                  <ComboBoxItem Content="Warm restart" />
-                  <ComboBoxItem Content="Cold restart" />
-                </ComboBox>
-                <TextBox PasswordChar="●" x:Name="RestartPassword" Width="160" Height="32" ToolTip.Tip="Optional device management password; never saved" Margin="0,0,10,0" />
-                <Button Content="Restart device…" Click="RestartDevice" />
+                <StackPanel>
+                  <TextBlock Text="Restart type" Foreground="#425D77" FontWeight="SemiBold" />
+                  <ComboBox x:Name="RestartKind" SelectedIndex="0" Width="184">
+                    <ComboBoxItem Content="Warm restart" />
+                    <ComboBoxItem Content="Cold restart" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Password (optional)" Foreground="#425D77" FontWeight="SemiBold" />
+                  <TextBox PasswordChar="●" x:Name="RestartPassword" Width="184" Height="32" ToolTip.Tip="Optional device password. Never saved." AutomationProperties.Name="Restart password (optional)" />
+                </StackPanel>
+                <Button Content="Restart device…" Click="RestartDevice" VerticalAlignment="Bottom" Margin="0,4,8,4" />
+                <Button Content="Synchronize UTC time…" Click="SynchronizeTime" VerticalAlignment="Bottom" Margin="0,4,8,4" />
               </WrapPanel>
-              <TextBlock Text="Entire device · Communication control" FontSize="18" FontWeight="SemiBold" />
-              <WrapPanel Margin="0,10,0,0">
-                <ComboBox x:Name="CommunicationMode" SelectedIndex="0" Width="200"><ComboBoxItem Content="Enable" /><ComboBoxItem Content="Disable initiation" /></ComboBox>
-                <StackPanel><TextBlock Text="Duration in minutes" /><TextBox x:Name="CommunicationMinutes" Text="5" Width="130" /></StackPanel>
-                <TextBox PasswordChar="●" x:Name="CommunicationPassword" Width="160" Height="32" ToolTip.Tip="Optional device password" />
-                <Button Content="Apply communication control…" Click="ControlCommunications" />
+              <Border BorderBrush="#DBE4EE" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,8">
+                <TextBlock Foreground="#20334D" Text="Entire device · Communication control" FontSize="17" FontWeight="SemiBold" />
+              </Border>
+              <WrapPanel>
+                <StackPanel>
+                  <TextBlock Text="Mode" Foreground="#425D77" FontWeight="SemiBold" />
+                  <ComboBox x:Name="CommunicationMode" SelectedIndex="0" Width="184">
+                    <ComboBoxItem Content="Enable" />
+                    <ComboBoxItem Content="Disable initiation" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Duration (minutes)" Foreground="#425D77" FontWeight="SemiBold" />
+                  <TextBox x:Name="CommunicationMinutes" Text="5" Width="148" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Password (optional)" Foreground="#425D77" FontWeight="SemiBold" />
+                  <TextBox PasswordChar="●" x:Name="CommunicationPassword" Width="184" Height="32" ToolTip.Tip="Optional device password. Never saved." AutomationProperties.Name="Communication control password (optional)" />
+                </StackPanel>
+                <Button Content="Apply communication control…" Click="ControlCommunications" VerticalAlignment="Bottom" Margin="0,4,8,4" />
               </WrapPanel>
-              <TextBlock x:Name="CommunicationResult" TextWrapping="Wrap" Foreground="#087F82" />
+              <TextBlock x:Name="CommunicationResult" TextWrapping="Wrap" IsVisible="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="#087F82" />
             </StackPanel>
           </ScrollViewer>
         </TabItem>
@@ -522,29 +544,33 @@
               <WrapPanel Margin="0,0,0,10">
                 <TextBlock Text="Explorer property" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Content="Read list / log range" Click="ReadRange" />
-                <TextBlock Text="Start position" />
-                <TextBox x:Name="RangeStart" Text="1" Width="80" />
-                <TextBlock Text="Count" />
-                <TextBox x:Name="RangeCount" Text="20" Width="65" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Start position" Margin="0,0,8,0" />
+                  <TextBox x:Name="RangeStart" Text="1" Width="80" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Count" Margin="0,0,8,0" />
+                  <TextBox x:Name="RangeCount" Text="20" Width="65" />
+                </StackPanel>
               </WrapPanel>
-              <TextBlock Text="ReadRange uses the object, property and array index in the Explorer editor. For a Trend Log, select log-buffer. Results retain exact encoded data. Counters come from the stack's live owners." Foreground="#65788F" TextWrapping="Wrap" Margin="0,0,0,12" />
+              <TextBlock Text="ReadRange uses the object, property and array index in the Explorer editor. For a Trend Log, select log-buffer. Results retain exact encoded data. Counters come from the stack's live owners." Foreground="#536B84" TextWrapping="Wrap" Margin="0,0,0,12" />
             </StackPanel>
-            <TextBox x:Name="Diagnostics" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="monospace" />
+            <TextBox x:Name="Diagnostics" VerticalContentAlignment="Top" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="monospace" />
           </DockPanel>
         </TabItem>
         <TabItem Header="Activity">
           <DockPanel>
-            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
               <Button Content="Export activity" Click="ExportActivity" />
               <Button Content="Export properties" Click="ExportProperties" />
-              <TextBlock Text="Local session · Last 1,000 actions. Properties come from Explorer." TextWrapping="Wrap" Foreground="#65788F" />
+              <TextBlock Text="Last 1,000 actions in this session. Properties come from Explorer." Margin="0,4,0,4" TextWrapping="Wrap" Foreground="#536B84" />
             </WrapPanel>
             <DataGrid x:Name="ActivityGrid">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="100" />
                 <DataGridTextColumn Header="Operation" Binding="{Binding Operation}" Width="150" />
                 <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="220" />
-                <DataGridTextColumn Header="Result" Binding="{Binding DisplayResult}" Width="*" />
+                <DataGridTextColumn Header="Result" Binding="{Binding DisplayResult}" Width="*" MinWidth="140" />
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>
@@ -553,7 +579,7 @@
     </Grid>
     <DockPanel Grid.Row="3" Margin="0,13,0,0">
       <ProgressBar x:Name="Progress" Width="100" Height="4" DockPanel.Dock="Right" IsVisible="False" IsIndeterminate="True" />
-      <TextBlock x:Name="Status" Text="Ready · Offline. Open a workspace or configure a connection." Foreground="#65788F" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="Status" Text="Ready · Offline. Open a workspace or configure a connection." Foreground="#536B84" TextTrimming="CharacterEllipsis" />
     </DockPanel>
   </Grid>
 </Window>

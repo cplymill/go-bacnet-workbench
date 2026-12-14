@@ -1,6 +1,6 @@
 # Workbench user guide
 
-These steps describe the Windows v0.2.33 release. The [Mac installation guide](MAC_PREVIEW.md)
+These steps describe the Windows v0.2.34 release. The [Mac installation guide](MAC_PREVIEW.md)
 covers its different controls. The [product specification](SPECIFICATION.md) lists
 supported transports, feature differences and limits.
 
@@ -88,11 +88,13 @@ different from zero bytes. **Check contents** reads from the beginning without
 changing the transfer offset. Treat its result as a hint, especially for mixed
 or proprietary formats.
 
-For a stream, choose **Text (.txt)** for known text, **CSV (.csv)** for delimited
-data, or **Binary (.bin)** when unsure. All three save exactly the bytes received
-from the starting offset. Use zero for the whole file. Record mode preserves
-record boundaries in Base64 JSON. Uploads overwrite from the specified position
-and leave any remaining trailing bytes in place.
+Choose **Download file…** and use start byte zero for the whole file. Workbench
+reads the stream before opening Save and suggests an extension from the bytes.
+It recognizes text, CSV, PDF, ZIP, gzip, PNG, JPEG and GIF. A reported CSV type
+also helps identify text with only one row. Unknown, empty and partial streams
+default to `.bin`. You can change the name in Save. The original bytes are
+preserved. Record mode keeps record boundaries in Base64 JSON. Uploads
+overwrite from the specified position and leave any trailing bytes in place.
 
 ## Which selection does each tab use?
 

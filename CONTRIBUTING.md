@@ -107,8 +107,16 @@ controller or making new protocol-certification claims.
 3. Create an annotated SemVer tag, for example `git tag -a v0.2.22 <commit> -m
    "Workbench 0.2.22: describe the change"`, and push that tag. Release CI verifies
    annotation, SemVer, main ancestry and the corresponding changelog entry.
-4. For each verified Mac app, run the following on macOS with Python 3.11 or
-   newer, using the app from the corresponding build.
+4. For both Mac architectures, run the icon step after creating Info.plist and
+   Contents/Resources and **before** sealing resources and signing the app.
+   This packages the same artwork as the Windows executable.
+
+   ```sh
+   python3 scripts/package_mac.py "/path/to/Go BACnet Workbench.app" --prepare-icon
+   ```
+
+   After signing and verifying each Mac app, run the following on macOS with
+   Python 3.11 or newer, using the app from the corresponding build.
 
    ```sh
    python3 scripts/package_mac.py "/path/to/Go BACnet Workbench.app" --output bin/release

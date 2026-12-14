@@ -50,6 +50,28 @@ internal static class PageChecks
             bitmap.Save(directory == null ? explorerImage! : Path.Combine(directory, $"{i + 1}-{Headers[i].Replace(" & ", "-").Replace(' ', '-')}.png"), PngBitmapEncoderOptions.Default);
             Console.WriteLine($"{Headers[i]}: tab {pages[i].Bounds}; workspace origin {tabs.TranslatePoint(new Point(), window)}, size {tabs.Bounds.Size}; client {window.ClientSize}");
         }
+        if (directory == null)
+        {
+            window.Width = 1120;
+            window.Height = 760;
+            tabs.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            if (window.FindControl<DataGrid>("WatchGrid")!.Bounds.Height < 80 ||
+                window.FindControl<Control>("Chart")!.Bounds.Height < 48)
+                throw new InvalidOperationException("The compact Watch layout must leave room for both the table and chart.");
+            tabs.SelectedIndex = 5;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var mode = window.FindControl<ComboBox>("CommunicationMode")!;
+            foreach (var name in new[] { "CommunicationMinutes", "CommunicationPassword" })
+            {
+                var field = window.FindControl<TextBox>(name)!;
+                if (field.Bounds.Height != mode.Bounds.Height ||
+                    field.TranslatePoint(new Point(), window)?.Y != mode.TranslatePoint(new Point(), window)?.Y)
+                    throw new InvalidOperationException($"Misaligned communication control: {name}.");
+            }
+        }
         window.Close();
         Console.WriteLine("PASS: all eight Windows workspace tabs expose their expected actions on Mac.");
     }
