@@ -1,6 +1,6 @@
 # Workbench user guide
 
-These steps describe the Windows v0.2.32 release. The [Mac installation guide](MAC_PREVIEW.md)
+These steps describe the Windows v0.2.33 release. The [Mac installation guide](MAC_PREVIEW.md)
 covers its different controls. The [product specification](SPECIFICATION.md) lists
 supported transports, feature differences and limits.
 
@@ -66,23 +66,53 @@ device value changes.
 
 ## Save and compare snapshots
 
-1. With the intended device selected, open **Snapshots** and choose **Capture
-   baseline**. Capture reads observed object values, all 16 priority slots on
-   supported points, and relinquish defaults. Review the reported read errors.
-2. Choose **Save baseline** for a standalone JSON file or **Save workspace** to
-   include the baseline alongside connection settings and watches.
-3. To compare later, load the baseline, select the same device binding, and
-   choose **Compare live**. **Export differences** saves the changed observations
-   as CSV. Use **Activity → Export properties** for the current property rows.
+1. In **Snapshots**, check the selected device and choose **Quick** for
+   names, values, units, all 16 priority slots and defaults, or **Full device**
+   for every discoverable property on every object. Choose **Capture baseline**.
+   Review any read errors and limited enumeration warnings.
+2. **Save baseline** saves JSON. **Save workspace** includes the baseline with
+   connection settings and watches. Save before replacing a known-good baseline.
+3. Load the baseline and use **Compare live** to repeat its capture mode or
+   **Compare file…** to compare a second saved baseline offline. Use the same
+   device, address, route and mode. **Export differences** saves the results as CSV.
 
 The [priority baseline guide](PRIORITY_BASELINES.md) explains readable and raw
 values in exports, older baselines, and how unavailable reads are represented.
 
-## Other workflows
+## Choose a file
 
-**Events** reads active event information. **Diagnostics** provides connection
-counters, router discovery, BBMD table inspection, received APDU metadata and
-list/log range reads. **Object management** and **Files & device** contain the
-device-changing actions, each with a target review. See the
+In **Files & device**, pick a named File object in the current device inventory.
+You can also select it in Explorer first. **Refresh details** reads the reported
+byte count, type, access method and read-only flag. An unavailable size is
+different from zero bytes. **Check contents** reads from the beginning without
+changing the transfer offset. Treat its result as a hint, especially for mixed
+or proprietary formats.
+
+For a stream, choose **Text (.txt)** for known text, **CSV (.csv)** for delimited
+data, or **Binary (.bin)** when unsure. All three save exactly the bytes received
+from the starting offset. Use zero for the whole file. Record mode preserves
+record boundaries in Base64 JSON. Uploads overwrite from the specified position
+and leave any remaining trailing bytes in place.
+
+## Which selection does each tab use?
+
+| Tab | Scope |
+| --- | --- |
+| Explorer | The selected object and its properties on the selected device |
+| Watch & trends | Saved watch targets, which can span devices |
+| Snapshots | Whole selected device for capture and live comparison, saved files for offline comparison |
+| Events | Selected device for reads, selected event and transition for acknowledgement |
+| Object management | Explicit object ID or device allocation for creation, exact ID for deletion, entire device for database export |
+| Files & device | Chosen File object for transfers, entire device for UTC, restart and communication control |
+| Diagnostics | Connection for counters and traffic, Explorer property for range reads |
+| Activity | Session history and the current property export |
+
+For example, on a simulator that supports dynamic objects, create a temporary
+Analog Value with a device-allocated instance to test a dashboard binding.
+Verify its name and value in Explorer. Remove the test binding and delete the
+temporary object by its assigned ID when finished. A device can reject creation
+or deletion. Check the target in the confirmation dialog.
+
+See the
 [product specification](SPECIFICATION.md) for the behavior and limits of those
 operations.

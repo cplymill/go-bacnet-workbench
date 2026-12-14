@@ -63,6 +63,7 @@ public partial class MainWindow
     {
         try
         {
+            var peer = CurrentPeer;
             var mode = CommunicationMode.SelectedIndex == 0 ? 0 : 2;
             var minutes = Integer(CommunicationMinutes, 1, 65535);
             if (!ConfirmAction("Communication control", $"{(mode == 0 ? "Enable communication" : "Disable initiation")} for {minutes} minutes."))
@@ -75,7 +76,7 @@ public partial class MainWindow
                 password = CommunicationPassword.Password,
                 confirmed = true
             });
-            ManagementResult.Text = "Communication control acknowledged.";
+            CommunicationResult.Text = $"Communication control acknowledged · {peer.Caption} · {peer.Address}";
         }
         finally { CommunicationPassword.Clear(); }
     });
@@ -185,10 +186,12 @@ public partial class MainWindow
     private async void DownloadFile(object sender, RoutedEventArgs e) => await Run("Download BACnet file", async () =>
     {
         var peer = CurrentPeer;
-        var id = ObjectLabels.Numeric(FileObject.Text);
+        var file = CurrentFile(peer);
+        var id = file.Id;
         var offset = (long)Integer(FileOffset, 0, int.MaxValue);
         var recordMode = RecordMode.IsChecked == true;
-        var path = SavePath(recordMode ? "bacnet-records.json" : "bacnet-file.bin", recordMode ? "Base64 records JSON|*.json" : "Binary|*.bin|All files|*.*");
+        var format = FileDownload.Format(recordMode, StreamFormat.SelectedIndex);
+        var path = SavePath(format.Name, format.Filter);
         using var stream = new MemoryStream();
         var records = new List<string>();
         long total = 0;
@@ -248,7 +251,8 @@ public partial class MainWindow
     private async void UploadFile(object sender, RoutedEventArgs e) => await Run("Upload BACnet file", async () =>
     {
         var peer = CurrentPeer;
-        var id = ObjectLabels.Numeric(FileObject.Text);
+        var file = CurrentFile(peer);
+        var id = file.Id;
         var offset = (long)Integer(FileOffset, 0, int.MaxValue);
         var recordMode = RecordMode.IsChecked == true;
         var access = await Engine.Call("read", new
@@ -262,6 +266,7 @@ public partial class MainWindow
         {
             recordMode = reportedMode.Value;
             RecordMode.IsChecked = recordMode;
+            StreamFormat.IsEnabled = !recordMode;
         }
         var dialog = new OpenFileDialog { Filter = recordMode ? "Base64 records JSON|*.json" : "All files|*.*" };
         if (dialog.ShowDialog(this) != true)
@@ -273,9 +278,11 @@ public partial class MainWindow
         long total = recordMode ? PropertyEditPolicy.RecordUploadSize(records) : data.Length;
         if (total > 16 * 1024 * 1024)
             throw new IOException("Record input exceeds transfer limits.");
-        if (!ConfirmAction("Upload file", $"Object {id}\nSource: {dialog.FileName}\nBytes: {total:N0}\nStart {(recordMode ? "record" : "byte")}: {offset}\nOverwrite at this offset. Existing data after the upload is retained. Multiple blocks are not atomic; cancellation or failure can leave a partial upload."))
+        if (!ConfirmAction("Upload file", $"{file}\nSource: {dialog.FileName}\nBytes: {total:N0}\nStart {(recordMode ? "record" : "byte")}: {offset}\nOverwrite at this offset. Existing data after the upload is retained. Multiple blocks are not atomic; cancellation or failure can leave a partial upload."))
             throw new OperationDeclinedException();
         var blockSize = Math.Clamp(peer.MaxApdu - 80, 32, 1024);
+        FileSample.Text = "";
+        FileDetails.Text = "After upload, refresh details to check the current size.";
         long completed = 0;
         for (var position = 0; position < (recordMode ? records.Count : data.Length);)
         {

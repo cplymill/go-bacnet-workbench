@@ -39,6 +39,7 @@ internal static class InventoryChecks
         CheckPriorityCells();
         await using var engine = Start();
         var window = new MainWindow();
+        await SnapshotChecks.CheckControls(window);
         Set(window, "engine", engine);
         ((DataGrid)window.FindName("ObjectGrid")).CanUserAddRows = false;
         var peer = new Peer { Key = "peer", Address = "offline fixture", Device = "8:1" };

@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     internal MainWindow(bool initialize)
     {
         InitializeComponent();
+        InitializeFiles();
         ObjectId.PropertyChanged += (_, change) =>
         {
             if (change.Property == TextBox.TextProperty)
@@ -119,6 +120,7 @@ public partial class MainWindow : Window
         if (busy || closing || objectEditor?.IsBusy == true)
             return;
         busy = true;
+        FileObject.IsEnabled = false;
         operationDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         cancelRequested = false;
         Progress.IsVisible = true;
@@ -188,6 +190,7 @@ public partial class MainWindow : Window
             ObjectGrid.IsEnabled = objectEditor?.IsBusy != true;
             PriorityGrid.IsEnabled = PriorityActions.IsEnabled = true;
             PropertyGrid.IsEnabled = PropertyEditor.IsEnabled = objectEditor?.IsBusy != true;
+            FileObject.IsEnabled = connected && FileObject.ItemsSource is FileChoice[] { Length: > 0 };
             operationDone.TrySetResult();
         }
     }
@@ -511,6 +514,7 @@ public partial class MainWindow : Window
                 foreach (var item in peer.Children.OfType<ObjectRow>())
                     objects.Add(item);
             }
+            UpdateNavigationSummary();
             await LoadProperties(peer, peer.Device);
             await ReadObjectNames(peer);
         });
@@ -581,7 +585,11 @@ public partial class MainWindow : Window
             }
             Status.Text = $"{lookup.Count} objects · names and present values loaded · select an object to inspect its properties";
         }
-        finally { loadingNames = false; }
+        finally
+        {
+            loadingNames = false;
+            RefreshFiles();
+        }
     }
 
     private async Task<JsonElement> LoadInventory(Peer peer, bool enrich = true)
@@ -589,6 +597,7 @@ public partial class MainWindow : Window
         if (!enrich)
         {
             objects.Clear();
+            RefreshFiles();
             for (var index = peer.Children.Count - 1; index >= 0; index--)
                 if (peer.Children[index] is ObjectRow)
                     peer.Children.RemoveAt(index);
@@ -720,10 +729,13 @@ public partial class MainWindow : Window
             objects.Clear();
             foreach (var child in peer.Children.OfType<ObjectRow>())
                 objects.Add(child);
+            UpdateNavigationSummary();
         }
         ObjectId.Text = item.ObjectLabel;
         ResetObjectEditor();
         inspectedObject = item;
+        if (item.Object.StartsWith("10:", StringComparison.Ordinal))
+            RefreshFiles(item.Object);
         SelectedDeviceTitle.Text = item.Name.Length > 0 ? $"{item.Name} · {item.ObjectLabel}" : item.Caption;
         await Run("Inspect object", async () =>
         {
@@ -809,6 +821,15 @@ public partial class MainWindow : Window
 
     private void UpdateNavigationSummary()
     {
+        if (!loadingNames)
+            RefreshFiles();
+        var target = connected && selectedPeer != null
+            ? $"{selectedPeer.Caption} · {selectedPeer.Address} · Route {selectedPeer.Route}"
+            : "Select a connected device in Explorer";
+        SnapshotTarget.Text = $"Device snapshots · {target}";
+        EventTarget.Text = $"Device events · {target}";
+        ObjectTarget.Text = $"Manage objects · {target}";
+        FileTarget.Text = $"Files and device controls · {target}";
         DeviceCount.Text = (focusedPeer == null ? peers.Count : objects.Count).ToString(CultureInfo.InvariantCulture);
         if (focusedPeer != null)
         {
@@ -865,6 +886,8 @@ public partial class MainWindow : Window
             @object = id
         });
         ShowProperties(result);
+        if (selectedFile is { } file && file.Device == peer.Key && file.Id == id)
+            ShowFileDetails(file, properties);
         var errors = properties.Count(row => row.Error.Length > 0);
         Status.Text = $"{properties.Count} properties loaded · {id}" + (errors > 0 ? $" · {errors} property read errors (see rows)" : "");
         if (result.TryGetProperty("fallbackReason", out var reason))
@@ -1376,29 +1399,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<List<PropertyRow>> Capture()
-    {
-        var selected = CurrentPeer;
-        var result = await LoadInventory(selected);
-        return await Snapshot.Capture(Engine, selected.Key, result, () => cancelRequested);
-    }
-    private async void CaptureBaseline(object? sender, RoutedEventArgs e) => await Run("Capture baseline", async () =>
-    {
-        baseline = await Capture();
-        dirty = true;
-        SnapshotSummary.Text = $"Baseline: {baseline.Count} observations · {baseline.Count(row => row.Error.Length > 0)} read errors (including unsupported properties) · {DateTime.Now:g}";
-    });
-    private async void CompareLive(object? sender, RoutedEventArgs e) => await Run("Compare live", async () =>
-    {
-        if (baseline.Count == 0)
-            throw new InvalidOperationException("Capture or load a baseline first.");
-        var live = await Capture();
-        differences = Snapshot.Compare(baseline, live);
-        DifferenceGrid.ItemsSource = differences;
-        SnapshotSummary.Text = $"{differences.Count} differences · {live.Count} live observations" +
-            (Snapshot.HasPriorities(baseline) ? "" : " · Older baseline: priority observations were not captured.");
-    });
-
     private Peer? eventPeer;
     private async void ReadEvents(object? sender, RoutedEventArgs e) => await Run("Read events", async () =>
     {
@@ -1530,6 +1530,7 @@ public partial class MainWindow : Window
         var workspace = JsonSerializer.Deserialize<Workspace>(ReadBounded(inputPath), EngineClient.Json) ?? throw new InvalidDataException("Invalid workspace.");
         if (workspace.Version != 1 || workspace.Watches == null || workspace.Connection == null || workspace.Baseline == null || workspace.Watches.Count > 64 || workspace.Baseline.Count > Snapshot.MaximumObservations)
             throw new InvalidDataException("Workspace version or limits are invalid.");
+        Snapshot.Validate(workspace.Baseline);
         if (workspace.Watches.Select(w => w.Identity).Distinct().Count() != workspace.Watches.Count || workspace.Baseline.Select(r => r.Identity).Distinct().Count() != workspace.Baseline.Count)
             throw new InvalidDataException("Workspace contains duplicate selectors.");
         var normalized = Decode<List<PropertyRow>>(await Engine.Call("normalize", new
@@ -1551,22 +1552,10 @@ public partial class MainWindow : Window
             watch.Mark("Disconnected");
             watches.Add(watch);
         }
-        baseline = workspace.Baseline;
-        SnapshotSummary.Text = $"Loaded baseline: {baseline.Count} observations";
+        SetBaseline(workspace.Baseline);
         workspacePath = inputPath;
         dirty = false;
         Status.Text = "Workspace loaded offline. Connect and rediscover to refresh bindings.";
-    });
-    private async void SaveBaseline(object? sender, RoutedEventArgs e) => await Run("Save baseline", async () => { var path = await SavePath("baseline.json", "JSON|*.json"); SaveAtomic(path, WorkbenchExport.SaveDocument(baseline, baseline)); return; });
-    private async void LoadBaseline(object? sender, RoutedEventArgs e) => await Run("Load baseline", async () =>
-    {
-        var inputPath = await OpenPath("JSON|*.json");
-        var rows = JsonSerializer.Deserialize<List<PropertyRow>>(ReadBounded(inputPath), EngineClient.Json) ?? throw new InvalidDataException("Invalid baseline.");
-        Snapshot.Validate(rows);
-        baseline = rows;
-        dirty = true;
-        SnapshotSummary.Text = $"Loaded {baseline.Count} observations";
-        return;
     });
     private static string CsvCell(object? value)
     {
@@ -1582,7 +1571,6 @@ public partial class MainWindow : Window
     }
     private async void ExportProperties(object? sender, RoutedEventArgs e) => await Run("Export properties", async () => { await ExportCsv("properties.csv", new[] { new object?[] { "Device", "Object", "Property", "Index", "Value", "Type", "Error", "Raw", "Observed UTC", "Readable value", "Readable error", "Object description", "Property name" } }.Concat(properties.Select(r => new object?[] { r.Device, r.Object, r.Property, r.Index, r.Value, r.Type, r.Error, r.Raw, r.At.ToString("O"), r.DisplayValue, r.DisplayError, BacnetDisplay.ObjectReference(r.Object), r.DisplayName }))); return; });
     private async void ExportActivity(object? sender, RoutedEventArgs e) => await Run("Export activity", async () => { await ExportCsv("activity.csv", new[] { new object?[] { "Time", "Operation", "Target", "Result", "Readable result" } }.Concat(activity.Select(r => new object?[] { r.Time, r.Operation, r.Target, r.Result, r.DisplayResult }))); return; });
-    private async void ExportDifferences(object? sender, RoutedEventArgs e) => await Run("Export differences", async () => { await ExportCsv("differences.csv", new[] { new object?[] { "Object", "Property", "Baseline", "Live", "Change", "Readable baseline", "Readable live", "Object description", "Property name" } }.Concat(differences.Select(r => new object?[] { r.Object, r.Property, r.RawBefore, r.RawAfter, r.Change, r.Before, r.After, BacnetDisplay.ObjectReference(r.Object), WorkbenchExport.Selector(r.Property) }))); return; });
     private async void ExportHistory(object? sender, RoutedEventArgs e) => await Run("Export history", async () => { await ExportCsv("watch-history.csv", new[] { new object?[] { "Device", "Object", "Property", "Index", "UTC", "Value", "Error", "Source", "Readable value", "Readable error", "Object description", "Property name" } }.Concat(watches.SelectMany(w => w.Samples.Select(s => new object?[] { w.Device, w.Object, w.Property, w.Index, s.At.ToString("O"), s.Value, s.Error, s.Source, s.DisplayValue, s.DisplayError, BacnetDisplay.ObjectReference(w.Object), BacnetDisplay.PropertyName(w.Property) })))); return; });
 
     private bool shutdownComplete;

@@ -5,6 +5,16 @@ are in `docs/`; installation downloads are on GitHub Releases.
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-14
+
+- Choose Quick or Full device snapshots on Windows and Mac. Compare live or
+  against another saved baseline and export differences with property types
+  and raw evidence. Older baselines open in Quick mode.
+- Select named File objects, see reported size and type, check a content sample,
+  and save streams as binary, text or CSV without converting the bytes.
+- Show action targets more clearly. Find communication control under
+  **Files & device** beside clock and restart actions.
+
 ## [0.2.32] - 2026-12-11
 
 - Distribute separate **Mac-Apple-Silicon.dmg** and **Mac-Intel.dmg** downloads.

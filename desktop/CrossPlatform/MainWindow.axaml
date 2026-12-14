@@ -366,30 +366,35 @@
             <Border Grid.Row="2" Background="White" BorderBrush="#DAE3ED" BorderThickness="1" Padding="10" Margin="0,12,0,0">
               <local:TrendChart x:Name="Chart" />
             </Border>
-            <TextBlock Grid.Row="3" Text="Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" Foreground="#65788F" Margin="0,10,0,0" />
+            <TextBlock Grid.Row="3" Text="Watches span devices. Select a watch to chart its numeric samples. History keeps the latest 1,000 observations per watch (maximum 64 watches). Errors create gaps. COV renews every 45 seconds while connected; polling is optional reconciliation." TextWrapping="Wrap" Foreground="#65788F" Margin="0,10,0,0" />
           </Grid>
         </TabItem>
         <TabItem Header="Snapshots">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-              <TextBlock Text="Inspect change with evidence" FontSize="21" FontWeight="SemiBold" />
-              <TextBlock Text="Capture reads names, present values, units, all sixteen priority slots and relinquish defaults. Compare identifies changed slots, including NULL releases. Unreadable priorities remain errors; older baselines show Not captured." TextWrapping="Wrap" Foreground="#65788F" Margin="0,6,0,12" />
+              <TextBlock x:Name="SnapshotTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
+              <TextBlock Text="Quick reads names, values, units, priority slots and defaults. Full device reads every discoverable property on every object and may take longer. Compare uses the saved mode." TextWrapping="Wrap" Foreground="#65788F" Margin="0,6,0,12" />
               <WrapPanel>
+                <ComboBox x:Name="CaptureMode" SelectedIndex="0" Width="132">
+                  <ComboBoxItem Content="Quick" />
+                  <ComboBoxItem Content="Full device" />
+                </ComboBox>
                 <Button Content="Capture baseline" Click="CaptureBaseline" />
                 <Button Content="Compare live" Click="CompareLive" />
+                <Button Content="Compare file…" Click="CompareFile" />
                 <Button Content="Load baseline" Click="LoadBaseline" />
                 <Button Content="Save baseline" Click="SaveBaseline" />
-                <Button Content="Export differences" Click="ExportDifferences" />
+                <Button x:Name="ExportDiffButton" IsEnabled="False" Content="Export differences" Click="ExportDifferences" />
               </WrapPanel>
-              <TextBlock x:Name="SnapshotSummary" Text="No baseline captured." Foreground="#087F82" Margin="0,12,0,12" />
+              <TextBlock x:Name="SnapshotSummary" TextWrapping="Wrap" Text="No baseline captured." Foreground="#087F82" Margin="0,12,0,12" />
             </StackPanel>
             <DataGrid x:Name="DifferenceGrid">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Object" Binding="{Binding ObjectLabel}" Width="100" />
-                <DataGridTextColumn Header="Property" Binding="{Binding Property}" Width="160" />
+                <DataGridTextColumn Header="Property" Binding="{Binding PropertyLabel}" Width="195" />
                 <DataGridTextColumn Header="Baseline" Binding="{Binding Before}" Width="*" />
-                <DataGridTextColumn Header="Live" Binding="{Binding After}" Width="*" />
-                <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="95" />
+                <DataGridTextColumn Header="Comparison" Binding="{Binding After}" Width="*" />
+                <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="145" />
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>
@@ -397,7 +402,7 @@
         <TabItem Header="Events">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-              <TextBlock Text="Active event information" FontSize="21" FontWeight="SemiBold" />
+              <TextBlock x:Name="EventTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
               <TextBlock Text="Read the selected device's active events through GetEventInformation. Select an event and a transition to acknowledge its exact returned timestamp." Foreground="#65788F" Margin="0,7,0,12" TextWrapping="Wrap" />
               <WrapPanel Margin="0,0,0,12">
                 <Button Content="Read active events" Click="ReadEvents" />
@@ -424,8 +429,8 @@
         <TabItem Header="Object management">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock Text="Selected device · object lifecycle" FontSize="18" FontWeight="SemiBold" />
-              <TextBlock Text="Use the device selected in the explorer. Create and delete requests show the exact target before confirmation." TextWrapping="Wrap" Margin="0,8,0,12" />
+              <TextBlock x:Name="ObjectTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Create uses the ID below or a device-allocated instance. Delete uses the exact ID below, independently of the selected Explorer object. Check dependencies first." TextWrapping="Wrap" Margin="0,8,0,12" />
               <WrapPanel>
                 <StackPanel><TextBlock Text="Object identifier (type:instance)" /><TextBox x:Name="ManagementObject" Text="2:1" Width="200" /></StackPanel>
                 <CheckBox x:Name="AllocateInstance" Content="Device allocates instance" />
@@ -436,14 +441,10 @@
               <WrapPanel Margin="0,8,0,20">
                 <Button Content="Create object…" Click="CreateDeviceObject" />
                 <Button Content="Delete object…" Click="DeleteDeviceObject" />
-                <Button Content="Export device database…" Click="ExportDeviceDatabase" />
               </WrapPanel>
-              <TextBlock Text="Device communication control" FontSize="18" FontWeight="SemiBold" />
-              <WrapPanel Margin="0,10,0,0">
-                <ComboBox x:Name="CommunicationMode" SelectedIndex="0" Width="200"><ComboBoxItem Content="Enable" /><ComboBoxItem Content="Disable initiation" /></ComboBox>
-                <StackPanel><TextBlock Text="Duration in minutes" /><TextBox x:Name="CommunicationMinutes" Text="5" Width="130" /></StackPanel>
-                <TextBox PasswordChar="●" x:Name="CommunicationPassword" Width="160" Height="32" ToolTip.Tip="Optional device password" />
-                <Button Content="Apply communication control…" Click="ControlCommunications" />
+              <TextBlock Text="Entire device · Object database" FontSize="18" FontWeight="SemiBold" />
+              <WrapPanel>
+                <Button Content="Export device database…" Click="ExportDeviceDatabase" />
               </WrapPanel>
               <TextBlock x:Name="ManagementResult" Text="Select a device in the explorer." TextWrapping="Wrap" Margin="0,16,0,0" />
             </StackPanel>
@@ -452,24 +453,40 @@
         <TabItem Header="Files &amp; device">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock Text="File transfer and device actions" FontSize="21" FontWeight="SemiBold" />
-              <TextBlock Text="Actions apply only to the selected address-qualified device. File access uses the File object below; uploads overwrite bytes at the selected offset and do not truncate an existing file." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,14" />
+              <TextBlock x:Name="FileTarget" TextWrapping="Wrap" Text="Select a connected device in Explorer" FontSize="21" FontWeight="SemiBold" />
+              <TextBlock Text="Choose a file from this device or select it in Explorer. Uploads overwrite from the selected offset and keep any trailing data." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,14" />
               <WrapPanel>
                 <StackPanel>
                   <TextBlock Text="File object" />
-                  <TextBox x:Name="FileObject" Text="10:1" Width="120" />
+                  <ComboBox x:Name="FileObject" Width="340" IsEnabled="False" />
                 </StackPanel>
                 <StackPanel>
                   <TextBlock Text="Start byte / record" />
                   <TextBox x:Name="FileOffset" Text="0" Width="150" />
                 </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Save stream as" />
+                  <ComboBox x:Name="StreamFormat" SelectedIndex="0" Width="145">
+                    <ComboBoxItem Content="Binary (.bin)" />
+                    <ComboBoxItem Content="Text (.txt)" />
+                    <ComboBoxItem Content="CSV (.csv)" />
+                  </ComboBox>
+                </StackPanel>
                 <CheckBox x:Name="RecordMode" Content="Record mode (base64 JSON records)" />
               </WrapPanel>
-              <WrapPanel Margin="0,10,0,20">
-                <Button Content="Download file…" Click="DownloadFile" />
-                <Button Content="Request file upload…" Click="UploadFile" />
+              <WrapPanel Margin="0,8,0,4">
+                <Button x:Name="FileRefresh" Content="Refresh details" Click="RefreshFileDetails" />
+                <Button x:Name="FileCheck" Content="Check contents" Click="CheckContents" />
               </WrapPanel>
-              <TextBlock Text="Device management" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock x:Name="FileDetails" TextWrapping="Wrap" FontWeight="SemiBold" />
+              <TextBlock x:Name="FileSample" TextWrapping="Wrap" />
+              <TextBlock Text="Text and CSV keep the original bytes. Choose these only for known text files. Record mode saves Base64 records in JSON." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,0" />
+              <WrapPanel Margin="0,10,0,20">
+                <Button x:Name="FileDownloadButton" Content="Download file…" Click="DownloadFile" />
+                <Button x:Name="FileUploadButton" Content="Request file upload…" Click="UploadFile" />
+              </WrapPanel>
+              <TextBlock x:Name="FileProgress" TextWrapping="Wrap" Foreground="#087F82" Margin="0,0,0,12" />
+              <TextBlock Text="Entire device · Clock and restart" FontSize="18" FontWeight="SemiBold" />
               <TextBlock Text="These operations change the device. A UTC time synchronization is unconfirmed; verify the device clock afterwards. Restart may interrupt controls and communication." TextWrapping="Wrap" Foreground="#65788F" Margin="0,8,0,12" />
               <WrapPanel>
                 <Button Content="Synchronize UTC time…" Click="SynchronizeTime" />
@@ -480,7 +497,14 @@
                 <TextBox PasswordChar="●" x:Name="RestartPassword" Width="160" Height="32" ToolTip.Tip="Optional device management password; never saved" Margin="0,0,10,0" />
                 <Button Content="Restart device…" Click="RestartDevice" />
               </WrapPanel>
-              <TextBlock x:Name="FileProgress" Text="No file operation active." Foreground="#087F82" TextWrapping="Wrap" Margin="0,20,0,0" />
+              <TextBlock Text="Entire device · Communication control" FontSize="18" FontWeight="SemiBold" />
+              <WrapPanel Margin="0,10,0,0">
+                <ComboBox x:Name="CommunicationMode" SelectedIndex="0" Width="200"><ComboBoxItem Content="Enable" /><ComboBoxItem Content="Disable initiation" /></ComboBox>
+                <StackPanel><TextBlock Text="Duration in minutes" /><TextBox x:Name="CommunicationMinutes" Text="5" Width="130" /></StackPanel>
+                <TextBox PasswordChar="●" x:Name="CommunicationPassword" Width="160" Height="32" ToolTip.Tip="Optional device password" />
+                <Button Content="Apply communication control…" Click="ControlCommunications" />
+              </WrapPanel>
+              <TextBlock x:Name="CommunicationResult" TextWrapping="Wrap" Foreground="#087F82" />
             </StackPanel>
           </ScrollViewer>
         </TabItem>
@@ -488,11 +512,15 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
               <WrapPanel Margin="0,0,0,10">
+                <TextBlock Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Content="Connection counters" Click="ReadStatus" />
                 <Button Content="Discover routers" Click="ReadRouters" />
                 <Button Content="Read BBMD tables" Click="InspectBbmd" />
                 <Button Content="Received APDUs" Click="ReadTraffic" />
                 <Button Content="Save diagnostics" Click="SaveDiagnostics" />
+              </WrapPanel>
+              <WrapPanel Margin="0,0,0,10">
+                <TextBlock Text="Explorer property" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Content="Read list / log range" Click="ReadRange" />
                 <TextBlock Text="Start position" />
                 <TextBox x:Name="RangeStart" Text="1" Width="80" />
@@ -509,7 +537,7 @@
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
               <Button Content="Export activity" Click="ExportActivity" />
               <Button Content="Export properties" Click="ExportProperties" />
-              <TextBlock Text="Latest 1,000 operations · local session history" Foreground="#65788F" />
+              <TextBlock Text="Local session · Last 1,000 actions. Properties come from Explorer." TextWrapping="Wrap" Foreground="#65788F" />
             </WrapPanel>
             <DataGrid x:Name="ActivityGrid">
               <DataGrid.Columns>

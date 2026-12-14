@@ -2,6 +2,11 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using BACnetExplorer;
+#if WINDOWS
+using System.Windows.Controls;
+#else
+using Avalonia.Controls;
+#endif
 
 internal static class SnapshotChecks
 {
@@ -11,7 +16,7 @@ internal static class SnapshotChecks
             throw new InvalidOperationException(message);
     }
 
-    internal static async Task Run()
+    private static EngineClient Start()
     {
         var previous = Environment.GetEnvironmentVariable("WORKBENCH_SNAPSHOT_FIXTURE");
         EngineClient engine;
@@ -22,7 +27,70 @@ internal static class SnapshotChecks
             engine = new EngineClient(Path.Combine(AppContext.BaseDirectory, executable));
         }
         finally { Environment.SetEnvironmentVariable("WORKBENCH_SNAPSHOT_FIXTURE", previous); }
-        await using var owned = engine;
+        return engine;
+    }
+
+    internal static async Task CheckControls(MainWindow window)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        void Set(string key, object? value) => typeof(MainWindow).GetField(key, flags)!.SetValue(window, value);
+        T Field<T>(string key) => (T)typeof(MainWindow).GetField(key, flags)!.GetValue(window)!;
+        object? Call(string name, params object?[] args) => typeof(MainWindow).GetMethod(name, flags)!.Invoke(window, args);
+#if WINDOWS
+        T Control<T>(string name) where T : System.Windows.FrameworkElement => (T)window.FindName(name);
+#else
+        T Control<T>(string name) where T : Control => window.FindControl<T>(name)!;
+#endif
+        async Task Wait()
+        {
+            if (Field<bool>("busy"))
+                await Field<TaskCompletionSource>("operationDone").Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        await using var engine = Start();
+        Set("engine", engine);
+        Set("connected", true);
+        var peer = new Peer { Key = "fixture", Device = "8:1" };
+        Set("selectedPeer", peer);
+        var objects = Field<System.Collections.ObjectModel.ObservableCollection<ObjectRow>>("objects");
+        objects.Add(new ObjectRow { Owner = peer, Object = "10:7", Name = "Setpoints" });
+        objects.Add(new ObjectRow { Owner = peer, Object = "0:1" });
+        Call("UpdateNavigationSummary");
+        var picker = Control<ComboBox>("FileObject");
+        Require(picker.Items.Count == 1 && picker.SelectedItem == null, "File picker did not require an explicit choice.");
+        picker.SelectedIndex = 0;
+        await Wait();
+        Require(Control<TextBlock>("FileDetails").Text!.Contains("24 bytes") && !Control<Button>("FileUploadButton").IsEnabled
+            && Control<Button>("FileDownloadButton").IsEnabled, "File selection did not read metadata or respect read-only status.");
+        Call("CheckContents", null, null);
+        await Wait();
+        Require(Control<TextBlock>("FileSample").Text!.Contains("text"), "File preview did not sample the selected object.");
+        Control<ComboBox>("CaptureMode").SelectedIndex = 1;
+        Call("CaptureBaseline", null, null);
+        await Wait();
+        Require(Snapshot.IsFull(Field<List<PropertyRow>>("baseline")), "Full capture selection ignored.");
+        await engine.Call("fixture-mode", new
+        {
+            mode = "changed"
+        });
+        Control<ComboBox>("CaptureMode").SelectedIndex = 0;
+        Call("CompareLive", null, null);
+        await Wait();
+        Require(Field<List<Difference>>("differences").Count == 6 && Control<Button>("ExportDiffButton").IsEnabled,
+            "Live comparison did not reuse the full baseline mode.");
+        Call("SetBaseline", new List<PropertyRow>());
+        Require(!Control<Button>("ExportDiffButton").IsEnabled, "A stale comparison can still be exported.");
+        objects.Clear();
+        Set("selectedPeer", null);
+        Set("connected", false);
+        Set("dirty", false);
+        Call("UpdateNavigationSummary");
+        Require(picker.SelectedItem == null && !Control<Button>("FileDownloadButton").IsEnabled, "Stale file selection after disconnect.");
+        Console.WriteLine("PASS: file selection, details, sample, full capture, compare and disconnect through desktop controls.");
+    }
+
+    internal static async Task Run()
+    {
+        await using var engine = Start();
         async Task<List<PropertyRow>> Capture() => await Snapshot.Capture(engine, "fixture",
             await engine.Call("inventory"), () => false);
 
@@ -117,7 +185,115 @@ internal static class SnapshotChecks
         var readsBefore = (await engine.Call("fixture-counts")).GetInt32();
         Require((await Capture()).Count == 390 && (await engine.Call("fixture-counts")).GetInt32() - readsBefore == 2,
             "A snapshot spanning batches lost observations or exceeded its read-batch bound.");
+        await CheckFull(engine, baseline);
+        CheckFiles();
         Console.WriteLine("PASS: Windows and Mac save exact priority slots and report plain values, releases and datatype changes.");
+    }
+
+    private static async Task CheckFull(EngineClient engine, List<PropertyRow> quick)
+    {
+        var progress = new List<int>();
+        async Task<List<PropertyRow>> Full(string mode)
+        {
+            await engine.Call("fixture-mode", new
+            {
+                mode
+            });
+            return await Snapshot.CaptureFull(engine, "fixture", () => false, (index, count) =>
+            {
+                Require(count == 3, "Unexpected inventory size.");
+                progress.Add(index);
+            });
+        }
+        var original = await Full("normal");
+        Require(progress.SequenceEqual(new[] { 1, 2, 3 }) && Snapshot.IsFull(original) && !Snapshot.IsFull(quick),
+            "Full capture did not read the complete inventory.");
+        var workspace = new Workspace { Baseline = original };
+        var saved = WorkbenchExport.SaveDocument(workspace, original, camelCase: true);
+        var baseline = JsonSerializer.Deserialize<Workspace>(saved, EngineClient.Json)!.Baseline;
+        var copy = JsonSerializer.Deserialize<List<PropertyRow>>(WorkbenchExport.SaveDocument(original, original), EngineClient.Json)!;
+        Require(Snapshot.IsFull(copy) && Snapshot.Compare(baseline, copy).Count == 0, "Full snapshot round trip failed.");
+        var comparison = await Full("changed");
+        var diff = Snapshot.Compare(baseline, comparison);
+        Require(diff.Count == 6 && diff.Any(r => r.Property == "512[2]" && r.Change == "Changed")
+            && diff.Any(r => r.Property == "weekly-schedule" && r.Change == "Encoding changed")
+            && diff.Any(r => r.Property == "priority-array[8]" && r.Before == "null" && r.After == "12")
+            && diff.Any(r => r.Property == "reliability" && r.Change == "Read error")
+            && diff.Any(r => r.Property == "description" && r.Change == "Removed")
+            && diff.Any(r => r.Property == "relinquish-default" && r.Change == "Added"),
+            "Full comparison lost a property, error, priority, indexed vendor or encoded value change.");
+        var csv = Snapshot.ExportRows(diff, "fixture", Snapshot.Mode(baseline)).ToArray();
+        Require(csv.Length == diff.Count + 1 && csv.All(r => r.Length == csv[0].Length)
+            && csv.Any(r => Equals(r[1], "weekly-schedule") && Equals(r[11], "01") && Equals(r[12], "02")
+                && Equals(r[13], "fixture") && Equals(r[14], "Full device")), "Full CSV evidence lost.");
+        var partial = await Full("limited");
+        Require(Snapshot.Compare(baseline, partial).Single(r => r.Property == "description").Change == "Not captured"
+            && Snapshot.Compare(partial, baseline).Single(r => r.Property == "description").Change == "Not captured",
+            "A limited read was reported as an addition or deletion.");
+        try
+        {
+            Snapshot.Compare(quick, original);
+            throw new Exception("Cross-mode comparison was accepted.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("Quick")) { }
+        try
+        {
+            await Full("mismatch");
+            throw new Exception("Another object's response was accepted.");
+        }
+        catch (InvalidDataException) { }
+        await engine.Call("fixture-mode", new
+        {
+            mode = "normal"
+        });
+        var stop = false;
+        try
+        {
+            baseline = await Snapshot.CaptureFull(engine, "fixture", () => stop, (_, _) => stop = true);
+            throw new Exception("Cancel did not stop capture.");
+        }
+        catch (OperationCanceledException) { }
+        Require(Snapshot.Compare(original, baseline).Count == 0, "Canceled capture replaced baseline.");
+        Console.WriteLine("PASS: Full device snapshots, partial reads, workspace and file round trips, property and CSV differences.");
+    }
+
+    private static void CheckFiles()
+    {
+        var device = new Peer { Key = "one" };
+        var second = new Peer { Key = "two" };
+        var files = FileChoice.List(device, [
+            new ObjectRow { Object = "10:7", Name = "Settings", Owner = device },
+            new ObjectRow { Object = "10:7", Name = "Other", Owner = second },
+            new ObjectRow { Object = "0:1", Owner = device }
+        ]);
+        var file = files.Single();
+        Require(file.ToString().Contains("Settings") && file.ToString().Contains("instance 7"), "File choice must include name and instance.");
+        PropertyRow Row(string name, string value) => new()
+        {
+            Object = file.Id,
+            Device = device.Key,
+            Property = name,
+            Value = value
+        };
+        var info = file.Details([Row("file-size", "0"), Row("file-access-method", "enumerated:1"), Row("file-type", "text/plain"), Row("read-only", "true")]);
+        Require(info.Summary.Contains("0 bytes") && info.Summary.Contains("text/plain") && info.Records == false && info.ReadOnly,
+            "File metadata did not distinguish an empty file from a failed read.");
+        var failed = Row("file-size", "5");
+        failed.Error = "Access denied";
+        var unrelated = Row("file-size", "100");
+        unrelated.Device = second.Key;
+        var partial = file.Details([failed, unrelated, Row("file-access-method", "enumerated:0")]);
+        Require(partial.Summary.Contains("Size unavailable") && partial.Records == true, "Wrong target, size or record mode.");
+        Require(FileChoice.Detect("Temp,Value\nSetpoint,22"u8, true).Contains("text")
+            && FileChoice.Detect([0x41, 0xc3], false).Contains("text")
+            && FileChoice.Detect([0, 1, 2], true).Contains("binary")
+            && FileChoice.Detect([], true) == "Empty file"
+            && FileChoice.Detect("PK\x03\x04"u8, false).Contains("ZIP")
+            && FileChoice.Detect("%PDF-"u8, false) == "PDF", "File sample classification failed.");
+        Require(FileDownload.Format(false, 0).Name.EndsWith(".bin") && FileDownload.Format(false, 1).Name.EndsWith(".txt")
+            && FileDownload.Format(false, 2).Name.EndsWith(".csv") && FileDownload.Format(true, 1).Name.EndsWith(".json"),
+            "Download name or record mode changed.");
+        Console.WriteLine("PASS: Device-specific File picker, reported size/type, sample detection and download names.");
     }
 
     private static void CheckSavedPriorities(List<PropertyRow> rows)
@@ -175,7 +351,7 @@ internal static class SnapshotChecks
             }
             else if (operation == "fixture-counts")
                 result = reads;
-            else if (operation == "inventory")
+            else if (operation is "inventory" or "object-list")
             {
                 var ids = mode == "large" ? Enumerable.Range(1, 130).Select(index => $"2:{index}").ToArray()
                     : new[] { "2:1", "2:2", "8:1" };
@@ -188,6 +364,69 @@ internal static class SnapshotChecks
                     }
                 };
             }
+            else if (operation == "properties")
+            {
+                var id = args.GetProperty("object").GetString()!;
+                var changed = mode == "changed";
+                var rows = new List<PropertyRow> { Row(id, "object-name") };
+                if (mode == "mismatch")
+                    rows[0].Device = "other";
+                if (id == "2:1")
+                {
+                    var vendor = Row(id, "512");
+                    vendor.Index = 2;
+                    vendor.Value = changed ? "new" : "old";
+                    rows.Add(vendor);
+                    var priority = Row(id, "priority-array");
+                    priority.Elements = Enumerable.Repeat("null", 16).ToArray();
+                    if (changed)
+                        priority.Elements[7] = "12";
+                    rows.Add(priority);
+                    if (mode != "limited")
+                        rows.Add(Row(id, changed ? "relinquish-default" : "description"));
+                }
+                else if (id == "2:2")
+                {
+                    var schedule = Row(id, "weekly-schedule");
+                    schedule.Value = "constructed";
+                    schedule.Raw = changed ? "02" : "01";
+                    rows.Add(schedule);
+                }
+                else
+                {
+                    var status = Row(id, "reliability");
+                    if (changed)
+                        status.Error = "Access denied";
+                    rows.Add(status);
+                }
+                result = mode == "limited" ? new
+                {
+                    rows,
+                    fallbackReason = "ALL rejected"
+                } : new
+                {
+                    rows
+                };
+            }
+            else if (operation == "read" && args.GetProperty("selections")[0].GetProperty("object").GetString() == "10:7")
+            {
+                var size = Row("10:7", "file-size");
+                size.Value = "24";
+                var access = Row("10:7", "read-only");
+                access.Value = "true";
+                result = new
+                {
+                    rows = new[] { size, access }
+                };
+            }
+            else if (operation == "file-read" && args.GetProperty("object").GetString() == "10:7"
+                && args.GetProperty("offset").GetInt32() == 0 && args.GetProperty("fileCount").GetInt32() <= 1024)
+                result = new
+                {
+                    offset = 0,
+                    data = Convert.ToBase64String("Setpoint,22"u8),
+                    eof = true
+                };
             else if (operation == "read")
             {
                 reads++;
