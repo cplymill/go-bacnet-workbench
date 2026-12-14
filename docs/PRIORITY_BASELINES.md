@@ -1,22 +1,31 @@
 # Priority baselines
 
-Snapshots now record object names, present values, units, all sixteen command
-priority slots and relinquish defaults using the existing compiled engine.
-Normal object browsing continues to use its existing lightweight enrichment.
+## Windows and Mac workflow
 
-## Windows workflow
-
-1. Connect, discover and select the device in its known-good commissioning state.
-2. Open Snapshots and choose Capture baseline. Capture is read-only. It reads
-   priority-array and relinquish-default for every inventoried object, so
-   proprietary commandable object types are not excluded by a fixed type list.
-3. Review the read-error count. Unsupported properties are expected on many
-   noncommandable objects; access failures on a commandable point mean that its
-   priorities were not successfully observed. Failed reads never mean NULL.
-4. Save baseline to JSON, or save the workspace to retain that baseline with its
-   connection and watches. Record your commissioning context separately.
-5. Later, load that baseline, select the same address-qualified device and choose
-   Compare live. Export differences writes the displayed results to CSV.
+1. In Explorer, select the device in its known-good commissioning state. Open
+   **Snapshots** and verify the device, address and route above the controls.
+2. Choose **Quick** for object names, present values, units, priority arrays and
+   relinquish defaults. It asks every inventoried object for both command
+   properties, so unsupported-property errors are common on other objects.
+   Choose **Full device** to read the properties exposed by every inventoried
+   object, including vendor properties. Both modes are read-only.
+3. Choose **Capture baseline**. Review object, observation and read-error counts.
+   Full device tries all properties, then advertised properties where supported.
+   A limited enumeration means the device required a fallback to common reads.
+   Save the JSON to review individual failures. A read error never means NULL.
+4. **Save baseline** writes a standalone JSON file. **Save workspace** includes
+   that baseline with connection details and watches. Keep separate files for
+   separate commissioning visits.
+5. Load the original baseline. **Compare live** reads the same device using the
+   baseline mode. **Compare file…** accepts a second standalone baseline even
+   while offline. Both require the same device binding and mode. The mode picker
+   affects the next capture only.
+6. **Export differences** writes CSV. The existing Live columns hold the second
+   observation for either source. The CSV also includes types, encoded values
+   where available, device binding and capture mode. Missing selectors under
+   limited enumeration are marked **Not captured**. Full snapshots compare
+   properties, including encoded changes that share the same display text.
+   They do not download the contents of File objects or back up firmware.
 
 Changed slots appear separately. For example, the raw **Baseline** and **Live**
 columns in the Windows CSV can look like this:
@@ -34,13 +43,6 @@ Saved files and reports show each priority as `null` or its observed value,
 matching the priority grid. A comparison marks datatype-only changes and
 includes the original datatypes in the raw values when available.
 
-## Mac preview
-
-In **Objects & properties**, use **Capture baseline** and then **Save workspace**.
-Use **Compare** and then **Tools & diagnostics → Export result** to save the
-comparison JSON. See the [Mac preview guide](MAC_PREVIEW.md) for installation
-and validation details.
-
 ## Compatibility and limits
 
 Existing baseline/workspace JSON remains readable and the workspace version stays
@@ -55,11 +57,12 @@ unsupported property or malformed array remains explicit; it is never expanded
 into sixteen released slots. Snapshot capture is sequential and can span many
 requests: it is not an atomic view of a changing controller.
 
-Reads are batched at up to 128 objects/256 extra property selectors. Capture is
-bounded to 10,000 inventory objects, 50,000 unique observations, 4 MiB of value
-data and a 16 MiB serialized baseline. Cancellation or an incomplete/failed batch
-retains the previous baseline. Individual property errors remain observations;
-they are included in the capture error count and compared when their state changes.
+Both modes allow up to 10,000 inventory objects, 50,000 unique observations and
+16 MiB per saved file. Quick adds priority reads in batches of up to 128 objects
+and limits value data to 4 MiB. Full device reads objects in sequence and can
+take considerably longer. Canceling capture, losing a response or exceeding a
+limit keeps the previous baseline. Individual property errors remain observations
+and are compared when their state changes.
 
 This feature does not clear overrides or change device values automatically.
 Review any differences before using the existing explicit write/relinquish tools.

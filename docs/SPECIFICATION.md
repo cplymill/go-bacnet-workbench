@@ -1,14 +1,14 @@
 # Go BACnet Workbench — product specification
 
-**Released version covered:** 0.2.32
+**Released version covered:** 0.2.33
 
-**Application source:** [v0.2.32 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.32)
+**Application source:** [v0.2.33 tag](https://github.com/cplymill/go-bacnet-workbench/tree/v0.2.33)
 
 **Primary application:** Windows x64 desktop
 
 **Additional distribution:** macOS desktop, Apple Silicon and Intel
 
-This specification describes application behavior in the 0.2.32 source.
+This specification describes application behavior in the 0.2.33 source.
 It separates available controls from tested platform behavior. A remote device must support and authorize a requested service
 for that operation to succeed. This document is not a BTL certification, PICS,
 claim of universal device compatibility, or specification of every capability in
@@ -60,9 +60,9 @@ router and BBMD information does not turn the application into those devices.
 
 | Distribution | Package | Status |
 | --- | --- | --- |
-| Windows x64 | `GoBACnetWorkbench-0.2.32-x64.msi` | Primary Windows release |
-| macOS Apple Silicon | `GoBACnetWorkbench-0.2.32-Mac-Apple-Silicon.dmg` | Apple Silicon disk image |
-| macOS Intel | `GoBACnetWorkbench-0.2.32-Mac-Intel.dmg` | Intel disk image |
+| Windows x64 | `GoBACnetWorkbench-0.2.33-x64.msi` | Primary Windows release |
+| macOS Apple Silicon | `GoBACnetWorkbench-0.2.33-Mac-Apple-Silicon.dmg` | Apple Silicon disk image |
+| macOS Intel | `GoBACnetWorkbench-0.2.33-Mac-Intel.dmg` | Intel disk image |
 
 The Windows installer includes the .NET runtime and compiled engine, installs
 per user under the user's local Programs directory, adds a Start Menu shortcut,
@@ -286,7 +286,7 @@ database or background recording service after the application exits.
 
 ## 9. Snapshots, workspaces and exports
 
-A baseline captures object names, present values, units, all sixteen priority
+A Quick baseline captures object names, present values, units, all sixteen priority
 slots and relinquish defaults. Comparison reports changed individual priority
 slots, including NULL releases, and default changes even if the effective value
 is unchanged. It also identifies added/removed observations and read-error
@@ -295,7 +295,13 @@ are labeled Not captured rather than invented as historical values. See the
 [priority baseline guide](PRIORITY_BASELINES.md). This is an observation comparison, not
 a complete controller backup or a restore operation.
 
-Both desktops support separate baseline files, a differences table and CSV export.
+Full device walks the fresh object list and requests all properties for each
+object. The existing property reader falls back to the advertised property list
+or a limited common set. Unknown coverage is flagged. Unreadable properties
+retain errors. Both desktops compare a baseline against live data or a second
+standalone JSON file of the same mode and binding. CSV differences include
+indexed selectors, readable values, original values, types, available raw bytes,
+device binding and mode. Older snapshots default to Quick.
 
 Version 1 JSON workspaces store connection configuration, watch definitions and
 the captured baseline. Loading requires an offline session and does not connect,
@@ -351,8 +357,12 @@ are separate capabilities; neither promises complete historical recovery.
 
 ### BACnet File objects
 
-Download or upload using stream or record access, a specified File object and an
-explicit starting offset. Stream transfers use binary local files. Record files
+The selected device's inventory supplies the File picker. Selecting a File in
+Explorer also selects it for transfers. Details show reported size, type, access
+method and read-only status when available. Check contents inspects up to 1,024
+bytes of the first stream block or first record. Signature and text detection
+are advisory. Downloads start at the specified offset. Stream downloads save
+unchanged bytes with a suggested .bin, .txt or .csv extension. Record files
 use a JSON array of base64 record strings. Transfers use bounded blocks and check
 that reads advance and returned offsets match the requested offsets.
 
@@ -369,7 +379,7 @@ constitute a device-independent firmware update or backup/restore facility.
 - Create an object with an exact identifier or request a device-assigned instance
   for a selected numeric object type.
 - Supply up to 64 typed initial property values as JSON.
-- Delete a selected object following target-specific confirmation.
+- Delete the specified object ID following target-specific confirmation.
 - Export a device's object property database as JSON, reading objects in turn
   within an overall size limit and retaining property errors in results.
 
@@ -378,6 +388,8 @@ not mean that the peer can create that type. There is no general object-copy or
 database-import/restore workflow.
 
 ### Device services
+
+**Files & device** groups the following whole-device actions separately from transfers.
 
 - Send UTC time synchronization to the selected target. This unconfirmed BACnet
   service has no remote success acknowledgment; a successful send does not prove
@@ -522,7 +534,7 @@ many operations require a live discovered device binding and confirmation.
 
 ## 17. Validation and boundaries
 
-The [v0.2.32 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.32) record the source revision,
+The [v0.2.33 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.33) record the source revision,
 package checks and validation limits.
 Fixtures cover snapshot round trips, discovery and disconnect recovery,
 cancellation, editor drafts, readback and polling/COV coordination.
