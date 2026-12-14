@@ -102,6 +102,18 @@ public sealed partial class Peer : INotifyPropertyChanged
 
 public class PropertyRow
 {
+    // Optional metadata keeps existing array baselines and v1 workspaces readable.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FullSnapshot
+    {
+        get; set;
+    }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LimitedEnumeration
+    {
+        get; set;
+    }
+
     public string[] Elements { get; set; } = [];
     public string? EditorValue
     {
@@ -293,6 +305,12 @@ public sealed record ActivityRow(string Time, string Operation, string Target, s
 public sealed record Difference(string Object, string Property, string Before, string After, string Change)
 {
     public string ObjectLabel => ObjectLabels.Display(Object);
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PropertyLabel => WorkbenchExport.Selector(Property);
+    public string BeforeHex { get; init; } = "";
+    public string AfterHex { get; init; } = "";
+    public string BeforeType { get; init; } = "";
+    public string AfterType { get; init; } = "";
     public string RawBefore { get; init; } = "";
     public string RawAfter { get; init; } = "";
 }
@@ -369,4 +387,16 @@ public sealed class Workspace
     public ConnectionProfile Connection { get; set; } = new();
     public List<Watch> Watches { get; set; } = [];
     public List<PropertyRow> Baseline { get; set; } = [];
+}
+
+internal static class FileDownload
+{
+    // Only the suggested name and filter change. The stream itself is never transcoded.
+    internal static (string Name, string Filter) Format(bool records, int selectedIndex) =>
+        records ? ("bacnet-records.json", "Base64 records JSON|*.json") : selectedIndex switch
+        {
+            1 => ("bacnet-file.txt", "Text|*.txt|All files|*.*"),
+            2 => ("bacnet-file.csv", "CSV|*.csv|All files|*.*"),
+            _ => ("bacnet-file.bin", "Binary|*.bin|All files|*.*")
+        };
 }

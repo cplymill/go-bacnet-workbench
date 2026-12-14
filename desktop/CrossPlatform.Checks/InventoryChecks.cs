@@ -38,6 +38,7 @@ internal static class InventoryChecks
         await using var engine = Start();
         await EditorChecks.Run(engine);
         var window = TestWindow.Open();
+        await SnapshotChecks.CheckControls(window);
         Set(window, "engine", engine);
         var peer = new Peer { Key = "peer", Address = "offline fixture", Device = "8:1" };
         var objects = Field<ObservableCollection<ObjectRow>>(window, "objects");

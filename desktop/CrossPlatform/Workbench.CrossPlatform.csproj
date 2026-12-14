@@ -19,6 +19,8 @@
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
     <Compile Include="../BACnetExplorer/MainWindow.Watches.cs" Link="Shared/MainWindow.Watches.cs" />
+    <Compile Include="../BACnetExplorer/MainWindow.Files.cs" Link="Shared/MainWindow.Files.cs" />
+    <Compile Include="../BACnetExplorer/MainWindow.Snapshots.cs" Link="Shared/MainWindow.Snapshots.cs" />
     <Compile Include="../BACnetExplorer/AboutWindow.cs" Link="Shared/AboutWindow.cs" />
     <Compile Include="../BACnetExplorer/EngineClient.cs" Link="Shared/EngineClient.cs" />
     <Compile Include="../BACnetExplorer/Models.cs" Link="Shared/Models.cs" />
