@@ -8,6 +8,22 @@ internal static class PageChecks
     private static readonly string[] Actions = ["Refresh objects", "Read now", "Compare live", "Read active events", "Create object…", "Download file…", "Connection counters", "Export activity"];
     private static readonly double[] WindowsTabOffsets = [0, 76.7, 195.5, 284, 350.1, 498.5, 606.6, 702.7];
 
+    // WPF client-area measurements with IPv4 settings expanded. Allow one DIP for layout rounding.
+    private static void CheckWatchLayout(MainWindow window, double listTop, double listHeight, double chartTop, double chartHeight)
+    {
+        void Check(string name, double expectedTop, double expectedHeight)
+        {
+            var control = window.FindControl<Control>(name)!;
+            var top = control.TranslatePoint(new Point(), window)!.Value.Y;
+            var height = control.Bounds.Height;
+            if (Math.Abs(top - expectedTop) > 1 || Math.Abs(height - expectedHeight) > 1)
+                throw new InvalidOperationException(
+                    $"{name} at {window.ClientSize} measured Y={top}, height={height}. Expected Y={expectedTop}, height={expectedHeight}.");
+        }
+        Check("WatchGrid", listTop, listHeight);
+        Check("Chart", chartTop, chartHeight);
+    }
+
     internal static void Run(string? directory = null, string? explorerImage = null)
     {
         var window = TestWindow.Open();
@@ -34,6 +50,8 @@ internal static class PageChecks
             tabs.SelectedIndex = i;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
+            if (directory == null && i == 1)
+                CheckWatchLayout(window, 369.58, 192.77, 585.36, 158.77);
             if (window.ClientSize == new Size(1530, 850))
             {
                 var offset = pages[i].Bounds.X - pages[0].Bounds.X;
@@ -57,9 +75,7 @@ internal static class PageChecks
             tabs.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            if (window.FindControl<DataGrid>("WatchGrid")!.Bounds.Height < 80 ||
-                window.FindControl<Control>("Chart")!.Bounds.Height < 48)
-                throw new InvalidOperationException("The compact Watch layout must leave room for both the table and chart.");
+            CheckWatchLayout(window, 442.87, 102.48, 568.36, 68.48);
             tabs.SelectedIndex = 5;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
