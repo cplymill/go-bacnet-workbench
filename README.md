@@ -67,4 +67,5 @@ use the official compiled engine.
 
 See [Contributing](CONTRIBUTING.md) for local checks and release workflow. The
 [v0.2.35 release notes](https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.35) identify the shipped
-packages, checksums and validation.
+packages. The [v0.2.35 verification record](docs/releases/0.2.35.json) lists
+their SHA-256 checksums, the source commit and the checks run on each platform.
