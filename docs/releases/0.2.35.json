@@ -1,0 +1,49 @@
+{
+  "version": "0.2.35",
+  "date": "2026-12-14",
+  "sourceCommit": "1304a6488bfbcb95002081e9868971d639c6f08d",
+  "release": "https://github.com/cplymill/go-bacnet-workbench/releases/tag/v0.2.35",
+  "change": "Align the Mac Watch table and trend chart with Windows when connection settings are expanded.",
+  "artifacts": [
+    {
+      "name": "GoBACnetWorkbench-0.2.35-x64.msi",
+      "bytes": 67174400,
+      "sha256": "07d989d2e58f1ed7398f1eb83f41495457c5dab84764db59029e3f2416a84c44"
+    },
+    {
+      "name": "GoBACnetWorkbench-0.2.35-Mac-Apple-Silicon.dmg",
+      "bytes": 60205658,
+      "sha256": "6d5a8336a50cfa047db2f1a04abcf5461762b5e4caa8943a5eeb541663b40881"
+    },
+    {
+      "name": "GoBACnetWorkbench-0.2.35-Mac-Intel.dmg",
+      "bytes": 62756230,
+      "sha256": "034ffa05271cc7671fda73c785d90eafc9e29d5312a7b6c06f1c64fd3a91d191"
+    }
+  ],
+  "engine": {
+    "version": "0.2.35",
+    "sourceCommit": "1304a6488bfbcb95002081e9868971d639c6f08d",
+    "reusedUnchanged": false,
+    "implementationSourceIncluded": false
+  },
+  "validation": {
+    "applicationChecks": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/49277735714",
+    "macDesktopChecks": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/49277735965",
+    "macDiskImages": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/49278206371",
+    "releasePolicy": "https://github.com/cplymill/go-bacnet-workbench/actions/runs/49278515063",
+    "windowsDesktopFixtures": "PASS",
+    "windowsProductionEngineIpc": "PASS",
+    "windowsInstallerPayloadMatchesStandalone": true,
+    "macInterfaceFixturesOnWindows": "PASS",
+    "macArchitectureAndExecutablePermissionsVerified": true,
+    "macBundleSealVerified": true,
+    "macSigning": "ad hoc",
+    "macNotarized": false,
+    "macPackageMinimum": "14.0",
+    "macNativeLaunchVerified": true,
+    "macNativeLaunchArchitectures": ["arm64", "x86_64"],
+    "macNativeNetworkVerified": false,
+    "scope": "Windows loopback tests covered eight pages, 33 engine operations, 66 object types and 22 typed readbacks. Both Mac runners mounted the DMG, copied the app, ejected the image and launched the installed copy offline. These checks did not use physical controllers or test browser quarantine prompts."
+  }
+}
